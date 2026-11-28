@@ -1,0 +1,1555 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#f6f6f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Gym Log">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>Gym Log</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f6f4; --surface: #ffffff; --surface-2: #f0f0ee; --surface-3: #e6e6e3;
+  --ink: #191919; --ink-2: #666666; --line: #e2e2df; --grid: #e7e7e7; --axis: #c2c2c2;
+  --border: rgba(11,11,11,0.10);
+  --accent: #257de0; --accent-ink: #ffffff; --accent-soft: #cce3fd; --accent-text: #1757ac;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --dot: #9a9a9a;
+  --good: #0aac23; --good-text: #006c10; --good-soft: #e3f5e5;
+  --warn: #fbb315; --warn-soft: #fff4d6; --warn-text: #7a5300;
+  --crit: #dc3c3d; --crit-text: #b3261e;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #0b0b0b; --surface: #191919; --surface-2: #232323; --surface-3: #2e2e2e;
+    --ink: #efefef; --ink-2: #9c9c9c; --line: #333333; --grid: #303030; --axis: #474747;
+    --border: rgba(255,255,255,0.10);
+    --accent: #338ced; --accent-ink: #ffffff; --accent-soft: #0e3d7e; --accent-text: #84b9f3;
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --dot: #7a7a7a;
+    --good: #0aac23; --good-text: #53c556; --good-soft: #10301a;
+    --warn: #fbb315; --warn-soft: #3a2c08; --warn-text: #fbc94f;
+    --crit: #dc3c3d; --crit-text: #f07b7b;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 16px; line-height: 1.4;
+  -webkit-tap-highlight-color: transparent;
+}
+button { font: inherit; color: inherit; }
+.app { max-width: 560px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 104px); }
+.topbar { display: flex; align-items: center; gap: 8px; min-height: 48px; }
+.topbar h1 { font-size: 22px; line-height: 1.2; margin: 0; font-weight: 650; flex: 1; }
+.topbar .sub { font-size: 13px; color: var(--ink-2); font-weight: 400; margin-top: 2px; }
+.icon-btn { background: none; border: none; min-width: 44px; min-height: 44px; border-radius: 12px; font-size: 22px; cursor: pointer; color: var(--ink); }
+.pill { border: none; border-radius: 999px; padding: 6px 10px; font-size: 12px; background: var(--surface-2); color: var(--ink-2); white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.pill .dotk { width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
+.pill.wait .dotk { background: var(--warn); }
+.pill.err .dotk { background: var(--crit); }
+.pill.busy .dotk { background: var(--accent); }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin: 12px 0; }
+.card h2, .section-title { font-size: 15px; font-weight: 650; margin: 0 0 10px; }
+.section-title { margin: 20px 4px 6px; color: var(--ink-2); font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
+.muted { color: var(--ink-2); }
+.small { font-size: 13px; }
+.row { display: flex; align-items: center; gap: 10px; }
+.row.between { justify-content: space-between; }
+.grow { flex: 1; min-width: 0; }
+.stack > * + * { margin-top: 10px; }
+.btn { appearance: none; border: none; border-radius: 12px; min-height: 48px; padding: 0 18px; font-weight: 600; cursor: pointer; background: var(--surface-2); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); }
+.btn.ghost { background: transparent; border: 1px solid var(--line); }
+.btn.danger { background: transparent; border: 1px solid var(--line); color: var(--crit-text); }
+.btn.block { width: 100%; }
+.btn.big { min-height: 64px; font-size: 20px; width: 100%; border-radius: 16px; }
+.btn.small { min-height: 36px; padding: 0 12px; font-size: 14px; border-radius: 10px; }
+.btn:disabled { opacity: .5; }
+.link { background: none; border: none; color: var(--accent-text); font-weight: 600; padding: 8px 4px; cursor: pointer; min-height: 40px; }
+.bottom-bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 16px 16px calc(env(safe-area-inset-bottom) + 12px); background: linear-gradient(to bottom, transparent, var(--bg) 35%); z-index: 5; }
+.bottom-bar .inner { max-width: 528px; margin: 0 auto; display: flex; gap: 10px; }
+.bottom-bar .inner > * { flex: 1; }
+input, select { font: inherit; color: var(--ink); }
+.input, .field input, select.input { width: 100%; height: 48px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); padding: 0 12px; font-size: 17px; }
+.input:focus, .field input:focus, select.input:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }
+label.lab { display: block; font-size: 13px; color: var(--ink-2); margin: 10px 0 4px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 92px); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-size: 14px; z-index: 50; max-width: 90vw; }
+.modal-back { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: flex-end; justify-content: center; z-index: 40; }
+.modal { background: var(--surface); width: 100%; max-width: 560px; border-radius: 20px 20px 0 0; padding: 20px 16px calc(env(safe-area-inset-bottom) + 16px); }
+.modal h3 { margin: 0 0 6px; font-size: 18px; }
+.modal .btns { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+
+/* gate */
+.gate { min-height: 70vh; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+.gate h1 { font-size: 34px; margin: 0 0 4px; }
+.gate .context { color: var(--ink-2); margin-bottom: 18px; }
+
+/* tiles */
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 12px; }
+.tile { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px; min-width: 0; }
+.tile .label { font-size: 12px; color: var(--ink-2); }
+.tile .value { overflow-wrap: anywhere; font-size: 20px; font-weight: 650; margin-top: 2px; }
+.tile .sub { font-size: 12px; color: var(--ink-2); margin-top: 2px; }
+.dots { display: flex; gap: 5px; margin-top: 6px; }
+.dots span { width: 10px; height: 10px; border-radius: 50%; background: var(--accent-soft); }
+.dots span.on { background: var(--accent); }
+
+/* goals list */
+.goals { list-style: none; margin: 0; padding: 0; }
+.goals li { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); align-items: flex-start; }
+.goals li:first-child { border-top: none; padding-top: 2px; }
+.gicon { width: 26px; height: 26px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; flex: none; background: var(--surface-2); }
+.gicon.up { background: var(--accent-soft); color: var(--accent-text); }
+.gicon.drop { background: var(--warn-soft); color: var(--warn-text); }
+.gicon.ok { background: var(--good-soft); color: var(--good-text); }
+
+/* bodyweight */
+.hero { font-size: 48px; font-weight: 650; line-height: 1.05; }
+.hero small { font-size: 18px; font-weight: 500; color: var(--ink-2); margin-left: 4px; }
+.meter { height: 8px; border-radius: 999px; background: var(--accent-soft); overflow: hidden; margin: 12px 0 6px; }
+.meter > div { height: 100%; background: var(--accent); border-radius: 999px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0 8px; }
+.chip { border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 6px 12px; font-size: 13px; cursor: pointer; min-height: 34px; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--ink-2); margin: 4px 0 6px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.key-line { width: 14px; height: 2px; border-radius: 2px; display: inline-block; }
+.key-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.chart { position: relative; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.chart svg { display: block; overflow: visible; }
+.chart text { font-size: 11px; fill: var(--ink-2); font-variant-numeric: tabular-nums; }
+.tip { position: absolute; top: 0; pointer-events: none; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 4px 16px rgba(0,0,0,.12); border-radius: 10px; padding: 8px 10px; font-size: 12px; min-width: 128px; z-index: 3; }
+.tip .t-date { color: var(--ink-2); margin-bottom: 4px; }
+.tip .t-row { display: flex; align-items: center; gap: 6px; }
+.tip .t-row b { font-variant-numeric: tabular-nums; min-width: 40px; }
+.tbl { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+.tbl th { text-align: left; font-weight: 500; color: var(--ink-2); font-size: 12px; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+.tbl td { padding: 8px 4px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.tbl td.r, .tbl th.r { text-align: right; }
+
+/* lifts list */
+.lift-row { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); cursor: pointer; }
+.lift-row:first-of-type { border-top: none; }
+.lift-row .name { font-weight: 600; }
+.status { font-size: 12px; border-radius: 999px; padding: 3px 9px; white-space: nowrap; background: var(--surface-2); color: var(--ink-2); display: inline-flex; gap: 4px; align-items: center; }
+.status.up { background: var(--accent-soft); color: var(--accent-text); }
+.status.drop { background: var(--warn-soft); color: var(--warn-text); }
+.status.hit { background: var(--good-soft); color: var(--good-text); }
+.status.miss { background: var(--warn-soft); color: var(--warn-text); }
+.chev { color: var(--ink-2); font-size: 18px; }
+
+/* muscle bars */
+.mgroup { font-size: 12px; color: var(--ink-2); margin: 12px 0 2px; }
+.mgroup:first-child { margin-top: 0; }
+.mbar { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 8px; height: 26px; font-size: 14px; }
+.mbar .track { height: 20px; display: flex; align-items: center; gap: 6px; border-left: 1px solid var(--axis); }
+.mbar .fill { height: 12px; background: var(--s1); border-radius: 0 4px 4px 0; flex: none; }
+.mbar .val { font-variant-numeric: tabular-nums; color: var(--ink); font-size: 13px; }
+.mbar.zero .val { color: var(--ink-2); }
+.mbar.zero .label { color: var(--ink-2); }
+
+/* workout picker */
+.wcard { display: block; width: 100%; text-align: left; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin: 10px 0; cursor: pointer; }
+.wcard.next { border: 2px solid var(--accent); }
+.wcard .wtitle { font-size: 20px; font-weight: 650; display: flex; align-items: center; gap: 8px; }
+.badge { font-size: 12px; font-weight: 600; background: var(--accent); color: var(--accent-ink); border-radius: 999px; padding: 2px 8px; }
+
+/* session */
+.lift-card { padding: 14px; }
+.lift-head { display: flex; align-items: flex-start; gap: 8px; }
+.lift-head h3 { margin: 0; font-size: 18px; }
+.lift-actions { display: flex; gap: 2px; }
+.target { font-size: 14px; color: var(--ink-2); margin: 4px 0 10px; }
+.target b { color: var(--ink); font-weight: 600; }
+.prompt { display: grid; grid-template-columns: 28px 1fr; gap: 8px; padding: 10px; border-radius: 12px; margin: 6px 0 10px; }
+.prompt.up { background: var(--accent-soft); color: var(--accent-text); }
+.prompt.drop { background: var(--warn-soft); color: var(--warn-text); }
+.prompt .p-icon { font-size: 18px; text-align: center; }
+.prompt .p-btns { grid-column: 2; display: flex; gap: 8px; margin-top: 6px; }
+.prompt .p-btns .btn.ghost { border-color: currentColor; color: inherit; }
+.set-head, .set-row { display: grid; grid-template-columns: 28px 1fr 1fr 52px; gap: 8px; align-items: center; }
+.set-head { font-size: 12px; color: var(--ink-2); margin-bottom: 4px; }
+.set-row { margin: 6px 0; }
+.set-no { text-align: center; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.field { position: relative; display: block; }
+.field input { text-align: center; font-size: 20px; font-variant-numeric: tabular-nums; padding: 0 6px; }
+.check { width: 52px; height: 48px; border-radius: 12px; border: 2px solid var(--line); background: transparent; font-size: 22px; font-weight: 700; cursor: pointer; color: #fff; }
+.set-row.done .check { background: var(--good); border-color: var(--good); }
+.set-row.done .field input { background: var(--good-soft); border-color: transparent; }
+.stepper { display: grid; grid-template-columns: 48px 1fr 48px; gap: 6px; align-items: center; }
+.stepper .val { text-align: center; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.target-edit { background: var(--surface-2); border-radius: 12px; padding: 10px; margin: 6px 0 10px; }
+
+/* library */
+.search { position: sticky; top: 0; background: var(--bg); padding: 6px 0 8px; z-index: 2; }
+.ex-item { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin: 6px 0; cursor: pointer; }
+.ex-item .ename { font-weight: 600; }
+.ex-item .count { font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+.mchips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* history */
+.hist-item { display: block; width: 100%; text-align: left; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin: 8px 0; cursor: pointer; }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--surface-2); border-radius: 12px; padding: 4px; gap: 4px; margin: 8px 0; }
+.tabs button { border: none; background: transparent; border-radius: 9px; min-height: 40px; font-weight: 600; cursor: pointer; color: var(--ink-2); }
+.tabs button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.prog-row { display: flex; align-items: center; gap: 6px; padding: 6px 0; border-top: 1px solid var(--line); }
+.prog-row:first-of-type { border-top: none; }
+.prog-row .icon-btn { min-width: 40px; min-height: 40px; font-size: 18px; }
+.err-text { color: var(--crit-text); font-size: 14px; margin-top: 8px; }
+.empty { text-align: center; color: var(--ink-2); padding: 24px 8px; }
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<script>
+'use strict';
+
+// =====================================================================
+// Basics
+// =====================================================================
+const LS_KEY = 'gymlog.v1';
+const SEASON_NAME = { hyp: 'Hypertrophy', str: 'Strength' };
+const LOADS = {
+  barbell: { label: 'Barbell', hint: 'total weight', jump: 5 },
+  dumbbell: { label: 'Dumbbell', hint: 'per dumbbell', jump: 5 },
+  added: { label: 'Added to bodyweight', hint: 'added weight', jump: 2.5 },
+  machine: { label: 'Machine', hint: 'stack weight', jump: 10 },
+  cable: { label: 'Cable', hint: 'stack weight', jump: 5 },
+  kettlebell: { label: 'Kettlebell', hint: 'kettlebell', jump: 5 }
+};
+const MUSCLES = [
+  ['chest', 'Chest', 'Chest'],
+  ['lats', 'Lats', 'Back'], ['upper_back', 'Upper back', 'Back'], ['traps', 'Traps', 'Back'], ['lower_back', 'Lower back', 'Back'],
+  ['front_delts', 'Front delts', 'Shoulders'], ['side_delts', 'Side delts', 'Shoulders'], ['rear_delts', 'Rear delts', 'Shoulders'],
+  ['biceps', 'Biceps', 'Arms'], ['triceps', 'Triceps', 'Arms'], ['forearms', 'Forearms', 'Arms'],
+  ['quads', 'Quads', 'Legs'], ['hamstrings', 'Hamstrings', 'Legs'], ['glutes', 'Glutes', 'Legs'], ['calves', 'Calves', 'Legs'],
+  ['core', 'Core', 'Core']
+];
+const MUSCLE_LABEL = Object.fromEntries(MUSCLES.map(m => [m[0], m[1]]));
+const GROUPS = ['Chest', 'Back', 'Shoulders', 'Arms', 'Legs', 'Core'];
+// Neutral defaults. Your real values come from the Settings tab of your sheet.
+const DEFAULTS = {
+  sessionsPerWeek: 2, goalStartWeight: null, goalStartDate: '', goalGain: 10, seasonStart: '', firstSeason: 'hyp',
+  seasonWeeks: 6, hypMin: 8, hypMax: 15, strMin: 2, strMax: 6, setsPerLift: 3, upAfterWeeks: 3, dropAfterWeeks: 3,
+  secondaryCredit: 0.5, trendWeighIns: 4
+};
+const NUMERIC = new Set(['sessionsPerWeek', 'goalStartWeight', 'goalGain', 'seasonWeeks', 'hypMin', 'hypMax', 'strMin', 'strMax',
+  'setsPerLift', 'upAfterWeeks', 'dropAfterWeeks', 'secondaryCredit', 'trendWeighIns']);
+const TABLES = ['Sessions', 'Sets', 'Bodyweight', 'Targets', 'Exercises', 'Program', 'Settings'];
+const NUM_COLS = { Sessions: ['block', 'seasonWeek', 'bodyweight'], Sets: ['setNo', 'reps', 'weight', 'targetReps'], Bodyweight: ['lbs'],
+  Targets: ['block', 'reps', 'startWeight'], Exercises: ['jump'], Program: ['order'] };
+const BOOL_COLS = { Sessions: ['imported'], Exercises: ['custom'] };
+
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  let selectValue;
+  if (props) for (const k in props) {
+    const v = props[k];
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2).toLowerCase(), v);
+    else if (k === 'value' && tag === 'select') selectValue = v;
+    else if (k === 'value' || k === 'checked' || k === 'disabled') el[k] = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  add(el, kids);
+  if (selectValue !== undefined) el.value = selectValue;
+  return el;
+}
+function add(el, kids) {
+  for (const k of kids.flat(Infinity)) {
+    if (k == null || k === false) continue;
+    el.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  }
+  return el;
+}
+const SVGNS = 'http://www.w3.org/2000/svg';
+function s(tag, attrs, ...kids) {
+  const el = document.createElementNS(SVGNS, tag);
+  let style = '';
+  if (attrs) for (const k in attrs) {
+    const v = attrs[k];
+    if (v == null) continue;
+    if (typeof v === 'string' && v.startsWith('var(')) style += `${k}:${v};`; // CSS variables go through style, not presentation attributes
+    else el.setAttribute(k, v);
+  }
+  if (style) el.setAttribute('style', style);
+  add(el, kids);
+  return el;
+}
+
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parseYmd = str => { const [y, m, d] = String(str).split('-').map(Number); return new Date(y, (m || 1) - 1, d || 1); };
+const today = () => ymd(new Date());
+const addDays = (str, n) => { const d = parseYmd(str); d.setDate(d.getDate() + n); return ymd(d); };
+const mondayOf = str => { const d = parseYmd(str); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return ymd(d); };
+const daysBetween = (a, b) => Math.round((parseYmd(b) - parseYmd(a)) / 864e5);
+const fmtDate = str => parseYmd(str).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+const fmtDateLong = str => parseYmd(str).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+const fmtDateY = str => parseYmd(str).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+const uid = p => `${p}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+const num = v => { if (v === '' || v == null) return null; const n = Number(String(v).replace(',', '.')); return Number.isFinite(n) ? n : null; };
+const fmtW = w => w == null ? '-' : String(Math.round(w * 10) / 10);
+const fmt1 = w => w == null ? '-' : (Math.round(w * 10) / 10).toFixed(1);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const same = (a, b) => Math.abs((a || 0) - (b || 0)) < 0.01;
+const avg = arr => arr.reduce((t, x) => t + x, 0) / arr.length;
+const byDate = (a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : String(a.id) < String(b.id) ? -1 : 1);
+const other = t => (t === 'hyp' ? 'str' : 'hyp');
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+// =====================================================================
+// State
+// =====================================================================
+let S = loadState();
+let ver = 0;
+function emptyData() { const d = {}; TABLES.forEach(t => (d[t] = [])); return d; }
+function loadState() {
+  try {
+    const st = JSON.parse(localStorage.getItem(LS_KEY));
+    if (st && st.data) { TABLES.forEach(t => (st.data[t] = st.data[t] || [])); st.outbox = st.outbox || []; return st; }
+  } catch (e) {}
+  return { config: { url: '', key: '' }, data: emptyData(), outbox: [], lastSync: null, syncError: null, draft: null, hiddenAt: null };
+}
+function save() {
+  try { localStorage.setItem(LS_KEY, JSON.stringify(S)); }
+  catch (e) { toast('Could not save on this phone: ' + e.message); }
+}
+let saveTimer = null;
+function saveSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(save, 250); }
+
+function idKey(t) { return t === 'Settings' ? 'key' : 'id'; }
+function applyOp(data, op) {
+  const tbl = data[op.t]; if (!tbl) return;
+  const k = idKey(op.t);
+  if (op.op === 'delete') {
+    const i = tbl.findIndex(r => String(r[k]) === String(op.id));
+    if (i >= 0) tbl.splice(i, 1);
+  } else {
+    const i = tbl.findIndex(r => String(r[k]) === String(op.row[k]));
+    if (i >= 0) Object.assign(tbl[i], op.row); else tbl.push({ ...op.row });
+  }
+}
+function commit(ops) {
+  const now = new Date().toISOString();
+  ops.forEach(op => {
+    if (op.row && op.t !== 'Settings') op.row.updated = now;
+    applyOp(S.data, op);
+    S.outbox.push(op);
+  });
+  ver++; save(); scheduleSync(600);
+}
+function normalize(d) {
+  const out = emptyData();
+  TABLES.forEach(t => {
+    out[t] = (d[t] || []).map(r => {
+      const o = { ...r };
+      for (const k in o) if (typeof o[k] === 'string') o[k] = o[k].trim();
+      (NUM_COLS[t] || []).forEach(k => (o[k] = num(o[k])));
+      (BOOL_COLS[t] || []).forEach(k => (o[k] = o[k] === true || String(o[k]).toUpperCase() === 'TRUE'));
+      ['id', 'sessionId', 'exerciseId', 'slot', 'key', 'workout', 'season', 'date', 'load', 'name'].forEach(k => { if (o[k] != null) o[k] = String(o[k]); });
+      return o;
+    });
+  });
+  return out;
+}
+
+// =====================================================================
+// Derived data
+// =====================================================================
+let memo = { v: -1 };
+function idx() {
+  if (memo.v === ver) return memo;
+  const sessById = new Map(S.data.Sessions.map(x => [x.id, x]));
+  const setsBySession = new Map();
+  S.data.Sets.forEach(x => { if (!setsBySession.has(x.sessionId)) setsBySession.set(x.sessionId, []); setsBySession.get(x.sessionId).push(x); });
+  setsBySession.forEach(arr => arr.sort((a, b) => (a.setNo || 0) - (b.setNo || 0)));
+  const exMap = new Map(S.data.Exercises.map(x => [x.id, x]));
+  const usage = new Map();
+  setsBySession.forEach(arr => { new Set(arr.map(x => x.exerciseId)).forEach(id => usage.set(id, (usage.get(id) || 0) + 1)); });
+  memo = { v: ver, sessById, setsBySession, exMap, usage, hist: new Map() };
+  return memo;
+}
+function setting(k) {
+  const r = S.data.Settings.find(x => x.key === k);
+  const v = r ? r.value : undefined;
+  if (v === undefined || v === null || v === '') return DEFAULTS[k];
+  if (NUMERIC.has(k)) { const n = num(v); return n == null ? DEFAULTS[k] : n; }
+  return String(v);
+}
+function exById(id) { return idx().exMap.get(id) || null; }
+function exName(id) { const e = exById(id); return e ? e.name : id; }
+function jumpOf(ex) { return (ex && num(ex.jump)) || (ex && LOADS[ex.load] ? LOADS[ex.load].jump : 5); }
+function musclesOf(str) {
+  return String(str || '').split(',').map(x => x.trim().toLowerCase().replace(/[^a-z]+/g, '_').replace(/^_|_$/g, '')).filter(x => MUSCLE_LABEL[x]);
+}
+function rangeOf(type) { return [setting(type + 'Min'), setting(type + 'Max')]; }
+function realSessions() { return S.data.Sessions.filter(x => !x.imported); }
+
+function seasonInfo(date = today()) {
+  const L = Math.max(1, setting('seasonWeeks'));
+  const first = setting('firstSeason') === 'str' ? 'str' : 'hyp';
+  const startRaw = setting('seasonStart');
+  const start = startRaw ? mondayOf(startRaw) : '0000-01-01';
+  const m = mondayOf(date);
+  const weeks = [...new Set(realSessions().filter(x => x.date >= start).map(x => mondayOf(x.date)))].sort();
+  const n = weeks.filter(w => w < m).length;
+  const block = Math.floor(n / L), week = (n % L) + 1;
+  const type = block % 2 === 0 ? first : other(first);
+  return { block, week, len: L, type, trainedThisWeek: weeks.includes(m) };
+}
+
+function programRows(w) {
+  return S.data.Program.filter(r => r.workout === w).sort((a, b) => (a.order || 0) - (b.order || 0));
+}
+function programExerciseIds() {
+  const ids = [];
+  ['A', 'B'].forEach(w => programRows(w).forEach(r => { if (!ids.includes(r.exerciseId)) ids.push(r.exerciseId); }));
+  return ids;
+}
+function nextWorkout() {
+  const ab = S.data.Sessions.filter(x => x.workout === 'A' || x.workout === 'B').sort(byDate);
+  if (!ab.length) return 'A';
+  return ab[ab.length - 1].workout === 'A' ? 'B' : 'A';
+}
+function sessionsInWeek(monday) { return S.data.Sessions.filter(x => mondayOf(x.date) === monday); }
+
+function modeWeight(sets) {
+  const c = new Map();
+  sets.forEach(x => { const w = x.weight || 0; c.set(w, (c.get(w) || 0) + 1); });
+  let best = null, bestN = -1;
+  c.forEach((n, w) => { if (n > bestN || (n === bestN && w > best)) { best = w; bestN = n; } });
+  return best;
+}
+function hitOf(sets, targetReps) {
+  if (targetReps == null) return null;
+  const W = modeWeight(sets);
+  const good = sets.filter(x => (x.weight || 0) >= W - 0.01 && (x.reps || 0) >= targetReps).length;
+  return good >= setting('setsPerLift');
+}
+// Every session in which this exercise was done, oldest first.
+function exHistory(exId) {
+  const I = idx();
+  if (I.hist.has(exId)) return I.hist.get(exId);
+  const out = [];
+  I.setsBySession.forEach((sets, sid) => {
+    const mine = sets.filter(x => x.exerciseId === exId);
+    if (!mine.length) return;
+    const ses = I.sessById.get(sid); if (!ses) return;
+    const tr = mine.find(x => x.targetReps != null);
+    const targetReps = tr ? tr.targetReps : null;
+    const weight = modeWeight(mine);
+    const repsAtW = mine.filter(x => same(x.weight, weight)).map(x => x.reps || 0);
+    out.push({ session: ses, sets: mine, weight, targetReps, minReps: repsAtW.length ? Math.min(...repsAtW) : 0, hit: hitOf(mine, targetReps) });
+  });
+  out.sort((a, b) => byDate(a.session, b.session));
+  I.hist.set(exId, out);
+  return out;
+}
+function targetOf(block, exId) { return S.data.Targets.find(t => t.block === block && t.exerciseId === exId) || null; }
+
+// Where a lift stands in the current season block, and whether to prompt.
+function liftState(exId, slot = exId, si = seasonInfo()) {
+  const ex = exById(exId);
+  const jump = jumpOf(ex);
+  const t = targetOf(si.block, exId);
+  const hist = exHistory(exId).filter(r => r.session.block === si.block && !r.session.imported);
+  const st = { target: t, jump, hist, weight: t ? t.startWeight : null, reps: t ? t.reps : null, weeksAt: 0, prompt: null, last: hist[hist.length - 1] || null };
+  if (!hist.length) return st;
+  const W = hist[hist.length - 1].weight;
+  st.weight = W;
+  let i = hist.length - 1;
+  while (i > 0 && same(hist[i - 1].weight, W)) i--;
+  const run = hist.slice(i);
+  const anchor = mondayOf(run[0].session.date);
+  const I = idx();
+  const slotWeeks = new Set();
+  S.data.Sets.forEach(x => {
+    if (x.slot !== slot) return;
+    const ses = I.sessById.get(x.sessionId);
+    if (!ses || ses.imported || ses.block !== si.block) return;
+    const wk = mondayOf(ses.date);
+    if (wk >= anchor) slotWeeks.add(wk);
+  });
+  const thisWeek = mondayOf(today());
+  const nextNum = slotWeeks.size + (slotWeeks.has(thisWeek) ? 0 : 1);
+  st.weeksAt = slotWeeks.size;
+  st.nextWeekNum = nextNum;
+  const runWeeks = new Set(run.map(r => mondayOf(r.session.date)));
+  const allMissed = run.every(r => r.hit === false);
+  if (allMissed && runWeeks.size >= setting('dropAfterWeeks')) st.prompt = { kind: 'drop', from: W, to: Math.max(0, W - jump), weeks: runWeeks.size };
+  else if (run[run.length - 1].hit && nextNum >= setting('upAfterWeeks')) st.prompt = { kind: 'up', from: W, to: W + jump, weeks: nextNum };
+  return st;
+}
+
+// Starting weight for a new block: last block of the same type at the same reps,
+// otherwise an estimate from the most recent session with the Epley 1RM formula.
+function estimateStart(exId, reps, type, block) {
+  const ex = exById(exId); const jump = jumpOf(ex); const added = ex && ex.load === 'added';
+  const hist = exHistory(exId);
+  if (!hist.length || !reps) return null;
+  const sameType = hist.filter(r => r.session.season === type && r.session.block !== block);
+  const sameLast = sameType[sameType.length - 1];
+  if (sameLast && sameLast.targetReps === reps) return sameLast.weight;
+  const src = sameLast || hist[hist.length - 1];
+  const r = Math.max(1, src.minReps || 1);
+  const bwThen = added ? (src.session.bodyweight || trendAt(src.session.date) || 0) : 0;
+  const bwNow = added ? (trendAt(today()) || bwThen) : 0;
+  const e1 = ((src.weight || 0) + bwThen) * (1 + r / 30);
+  const w = e1 / (1 + reps / 30) - bwNow;
+  return Math.max(0, Math.round(w / jump) * jump);
+}
+function lastSameTypeReps(exId, type, block) {
+  const t = S.data.Targets.filter(x => x.exerciseId === exId && x.season === type && x.block !== block).sort((a, b) => b.block - a.block)[0];
+  return t ? t.reps : null;
+}
+
+function bwList() { return S.data.Bodyweight.filter(r => r.lbs > 0 && r.date).slice().sort(byDate); }
+function trendSeries() {
+  const L = bwList(); const n = Math.max(1, setting('trendWeighIns'));
+  return L.map((r, i) => ({ date: r.date, lbs: r.lbs, id: r.id, trend: avg(L.slice(Math.max(0, i - n + 1), i + 1).map(x => x.lbs)) }));
+}
+function trendAt(date) {
+  const T = trendSeries().filter(r => r.date <= date);
+  return T.length ? T[T.length - 1].trend : null;
+}
+function paceAt(date, years) {
+  const w0 = setting('goalStartWeight'), d0 = setting('goalStartDate');
+  if (w0 == null || !d0) return null;
+  const d = daysBetween(d0, date);
+  if (d < 0) return null;
+  return w0 + setting('goalGain') * Math.min(1, d / (365.25 * years));
+}
+function muscleSets(monday) {
+  const I = idx(); const credit = setting('secondaryCredit'); const tot = {};
+  S.data.Sets.forEach(x => {
+    const ses = I.sessById.get(x.sessionId);
+    if (!ses || mondayOf(ses.date) !== monday) return;
+    const ex = I.exMap.get(x.exerciseId); if (!ex) return;
+    const p = musclesOf(ex.primary);
+    p.forEach(m => (tot[m] = (tot[m] || 0) + 1));
+    musclesOf(ex.secondary).filter(m => !p.includes(m)).forEach(m => (tot[m] = (tot[m] || 0) + credit));
+  });
+  return tot;
+}
+function substitutesFor(slotExId) {
+  const base = exById(slotExId); if (!base) return [];
+  const prim = musclesOf(base.primary);
+  return S.data.Exercises.filter(e => e.id !== slotExId && musclesOf(e.primary).some(m => prim.includes(m)));
+}
+
+// =====================================================================
+// Sync with the Google Sheet
+// =====================================================================
+let syncing = false, syncTimer = null;
+function scheduleSync(ms = 1000) { clearTimeout(syncTimer); syncTimer = setTimeout(() => sync(), ms); }
+async function fetchJson(url, opts, ms = 30000) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), ms);
+  try {
+    const res = await fetch(url, { ...opts, signal: ctl.signal, redirect: 'follow' });
+    const text = await res.text();
+    try { return JSON.parse(text); }
+    catch (e) { throw new Error(res.ok ? 'The sheet link did not return data. Check the link.' : 'Sheet error ' + res.status); }
+  } finally { clearTimeout(t); }
+}
+async function sync({ manual = false } = {}) {
+  if (!S.config.url || !S.config.key) return false;
+  if (syncing) { scheduleSync(1500); return false; }
+  syncing = true; renderPill();
+  let ok = false;
+  try {
+    for (let guard = 0; guard < 20; guard++) {
+      const batch = S.outbox.slice(0, 300);
+      const j = await fetchJson(S.config.url, { method: 'POST', body: JSON.stringify({ key: S.config.key, ops: batch, pull: true }) });
+      if (!j || !j.ok) throw new Error((j && j.error) || 'The sheet refused the request.');
+      S.outbox.splice(0, batch.length);
+      if (j.data) {
+        const fresh = normalize(j.data);
+        S.outbox.forEach(op => applyOp(fresh, op));
+        S.data = fresh; ver++;
+      }
+      if (!S.outbox.length) break;
+    }
+    S.lastSync = Date.now(); S.syncError = null; ok = true; save();
+    if (manual) toast('Synced with your sheet');
+  } catch (e) {
+    S.syncError = navigator.onLine === false ? 'offline' : (e.name === 'AbortError' ? 'timeout' : e.message || 'error');
+    save();
+    if (manual) toast(S.syncError === 'offline' ? 'No signal. Changes stay on the phone until you are back online.' : 'Sync failed: ' + S.syncError);
+  } finally {
+    syncing = false; renderPill();
+    if (ok && PASSIVE.has(view.name)) render();
+  }
+  return ok;
+}
+function pillState() {
+  if (syncing) return { cls: 'busy', text: 'Syncing' };
+  if (S.outbox.length) return { cls: 'wait', text: `${S.outbox.length} waiting to sync` };
+  if (S.syncError) return { cls: 'err', text: S.syncError === 'offline' ? 'Offline' : 'Sync issue' };
+  return { cls: '', text: S.lastSync ? 'Synced' : 'Not synced' };
+}
+function renderPill() {
+  document.querySelectorAll('.pill.sync').forEach(p => {
+    const st = pillState();
+    p.className = 'pill sync ' + st.cls;
+    p.replaceChildren(h('span', { class: 'dotk', 'aria-hidden': 'true' }), st.text);
+  });
+}
+function syncPill() {
+  const p = h('button', { class: 'pill sync', onclick: () => sync({ manual: true }), 'aria-label': 'Sync now' });
+  setTimeout(renderPill);
+  return p;
+}
+
+// =====================================================================
+// UI helpers
+// =====================================================================
+function toast(msg) {
+  document.querySelectorAll('.toast').forEach(t => t.remove());
+  const t = h('div', { class: 'toast', role: 'status' }, msg);
+  document.body.append(t);
+  setTimeout(() => t.remove(), 3200);
+}
+function modal(title, text, buttons) {
+  const back = h('div', { class: 'modal-back', onclick: e => { if (e.target === back) back.remove(); } });
+  const box = h('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true' },
+    h('h3', null, title), text && h('p', { class: 'muted' }, text),
+    h('div', { class: 'btns' }, buttons.map(b => h('button', { class: 'btn block ' + (b.kind || ''), onclick: () => { back.remove(); b.onClick && b.onClick(); } }, b.label))));
+  back.append(box); document.body.append(back);
+}
+function topbar(title, { back = false, sub = null, right = null } = {}) {
+  return h('div', { class: 'topbar' },
+    back && h('button', { class: 'icon-btn', 'aria-label': 'Back', onclick: () => goBack() }, '‹'),
+    h('h1', null, title, sub && h('div', { class: 'sub' }, sub)),
+    right, syncPill());
+}
+function statusChip(st) {
+  if (!st.target && !st.hist.length) return h('span', { class: 'status' }, 'Needs target');
+  if (st.prompt && st.prompt.kind === 'up') return h('span', { class: 'status up' }, h('span', { 'aria-hidden': 'true' }, '↑'), `Go to ${fmtW(st.prompt.to)}`);
+  if (st.prompt && st.prompt.kind === 'drop') return h('span', { class: 'status drop' }, h('span', { 'aria-hidden': 'true' }, '↓'), `Drop to ${fmtW(st.prompt.to)}`);
+  if (!st.hist.length) return h('span', { class: 'status' }, 'Not done yet');
+  return h('span', { class: 'status' }, `Week ${st.weeksAt} at this weight`);
+}
+function wLabel(ex, w) { return ex && ex.load === 'added' && same(w, 0) ? 'bodyweight' : `${fmtW(w)} lb`; }
+function loadHint(ex) { return ex && LOADS[ex.load] ? LOADS[ex.load].hint : ''; }
+
+// =====================================================================
+// Navigation
+// =====================================================================
+let view = { name: 'boot', params: {} };
+const PASSIVE = new Set(['dash', 'history', 'sessionDetail', 'lift', 'settings', 'gate', 'pick']);
+function go(name, params = {}, { replace = false } = {}) {
+  view = { name, params };
+  const st = { name, params };
+  if (replace) history.replaceState(st, ''); else history.pushState(st, '');
+  render(); window.scrollTo(0, 0);
+}
+function goBack() { if (history.state && history.length > 1) history.back(); else go('dash', {}, { replace: true }); }
+window.addEventListener('popstate', e => {
+  const st = e.state || { name: 'dash', params: {} };
+  if (st.name === 'session' && !S.draft) { go('dash', {}, { replace: true }); return; }
+  view = st; render();
+});
+function render() {
+  const root = document.getElementById('app');
+  const fn = VIEWS[view.name] || VIEWS.dash;
+  root.replaceChildren(fn(view.params || {}));
+  renderPill();
+}
+
+// =====================================================================
+// Views
+// =====================================================================
+const VIEWS = {};
+
+VIEWS.setup = () => {
+  const url = h('input', { class: 'input', type: 'url', placeholder: 'https://script.google.com/macros/s/.../exec', value: S.config.url, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
+  const key = h('input', { class: 'input', type: 'text', placeholder: 'App key from the sheet', value: S.config.key, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
+  const err = h('div', { class: 'err-text', role: 'alert' });
+  const btn = h('button', { class: 'btn primary block', onclick: async () => {
+    S.config.url = url.value.trim(); S.config.key = key.value.trim(); save();
+    const devHost = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+    if (!devHost && !/^https:\/\/script\.google(usercontent)?\.com\//.test(S.config.url)) { err.textContent = 'That does not look like a Google Apps Script web app link.'; return; }
+    btn.disabled = true; btn.textContent = 'Connecting...'; err.textContent = '';
+    const ok = await sync();
+    btn.disabled = false; btn.textContent = 'Connect';
+    if (ok && S.data.Exercises.length) go('gate', {}, { replace: true });
+    else err.textContent = S.syncError === 'offline' ? 'No signal. Connect once on wifi or data, then the app works offline.' : 'Could not connect: ' + (S.syncError || 'the sheet returned no exercises. Did setup run?');
+  } }, 'Connect');
+  return h('div', null,
+    h('div', { class: 'topbar' }, h('h1', null, 'Connect your sheet')),
+    h('div', { class: 'card stack' },
+      h('p', { class: 'muted', style: 'margin:0' }, 'Paste the web app link and key from your Google Sheet. In the sheet, the key is under the menu Gym Log > Show app key. Both stay on this phone only.'),
+      h('label', { class: 'lab' }, 'Web app link'), url,
+      h('label', { class: 'lab' }, 'App key'), key,
+      btn, err));
+};
+
+VIEWS.gate = () => {
+  const si = seasonInfo();
+  const wk = sessionsInWeek(mondayOf(today())).length;
+  if (S.draft) {
+    return h('div', { class: 'gate' },
+      h('h1', null, 'Workout in progress'),
+      h('div', { class: 'context' }, `Workout ${S.draft.workout === 'Other' ? 'Other' : S.draft.workout}, started ${fmtDate(S.draft.date)}.`),
+      h('button', { class: 'btn primary big', onclick: () => go('session', {}, { replace: true }) }, 'Resume'),
+      h('button', { class: 'btn ghost big', onclick: () => modal('Discard this workout?', 'Sets you have not finished will be lost.', [
+        { label: 'Discard', kind: 'danger', onClick: () => { S.draft = null; save(); go('gate', {}, { replace: true }); } },
+        { label: 'Keep it', kind: 'ghost' }]) }, 'Discard'));
+  }
+  return h('div', { class: 'gate' },
+    h('h1', null, 'Training today?'),
+    h('div', { class: 'context' }, `Next up: Workout ${nextWorkout()} · ${SEASON_NAME[si.type]} week ${si.week} of ${si.len} · ${wk} of ${setting('sessionsPerWeek')} this week`),
+    h('button', { class: 'btn primary big', onclick: () => go('pick') }, 'Yes'),
+    h('button', { class: 'btn ghost big', onclick: () => go('dash', {}, { replace: true }) }, 'No'));
+};
+
+VIEWS.pick = () => {
+  const nx = nextWorkout();
+  const card = (w, desc) => h('button', { class: 'wcard' + (w === nx ? ' next' : ''), onclick: () => startSession(w) },
+    h('div', { class: 'wtitle' }, w === 'Other' ? 'Other' : `Workout ${w}`, w === nx && h('span', { class: 'badge' }, 'Up next')),
+    h('div', { class: 'muted small', style: 'margin-top:4px' }, desc));
+  return h('div', null,
+    topbar('Which workout?', { back: true }),
+    card('A', programRows('A').map(r => exName(r.exerciseId)).join(' · ') || 'No exercises yet'),
+    card('B', programRows('B').map(r => exName(r.exerciseId)).join(' · ') || 'No exercises yet'),
+    card('Other', 'Pick exercises as you go'));
+};
+
+function startSession(w, { skipTargets = false } = {}) {
+  const si = seasonInfo();
+  if (w !== 'Other' && !skipTargets) {
+    const missing = programExerciseIds().filter(id => !targetOf(si.block, id));
+    if (missing.length) { go('targets', { then: w }); return; }
+  }
+  const draft = { id: uid('s'), date: today(), workout: w, season: si.type, block: si.block, seasonWeek: si.week, items: [], startedAt: Date.now() };
+  S.draft = draft;
+  if (w !== 'Other') programRows(w).forEach(r => draft.items.push(makeItem(r.exerciseId, r.slot || r.exerciseId, si)));
+  save();
+  go('session', {}, { replace: true });
+  if (w === 'Other') go('library', { mode: 'add' });
+}
+
+function makeItem(exId, slot, si = seasonInfo()) {
+  const st = liftState(exId, slot, si);
+  const t = st.target;
+  const [mn, mx] = rangeOf(si.type);
+  let reps = t ? t.reps : null, weight = st.weight;
+  let needsTarget = !t;
+  if (needsTarget) {
+    reps = clamp(lastSameTypeReps(exId, si.type, si.block) || (si.type === 'hyp' ? 10 : 5), mn, mx);
+    weight = estimateStart(exId, reps, si.type, si.block);
+  }
+  const n = setting('setsPerLift');
+  return {
+    uid: uid('i'), exId, slot, targetReps: reps, targetWeight: weight, needsTarget, prompt: st.prompt, promptDone: false,
+    weightEdited: false,
+    sets: Array.from({ length: n }, () => ({ reps: reps == null ? '' : String(reps), weight: weight == null ? '' : String(weight), done: false }))
+  };
+}
+
+VIEWS.targets = ({ then }) => {
+  const si = seasonInfo();
+  const [mn, mx] = rangeOf(si.type);
+  const ids = programExerciseIds();
+  const rows = ids.map(id => {
+    const t = targetOf(si.block, id);
+    const reps = t ? t.reps : clamp(lastSameTypeReps(id, si.type, si.block) || (si.type === 'hyp' ? 10 : 5), mn, mx);
+    const est = estimateStart(id, reps, si.type, si.block);
+    return { id, reps, weight: t && t.startWeight != null ? t.startWeight : est, edited: !!t };
+  });
+  const list = h('div');
+  const rowEl = r => {
+    const ex = exById(r.id);
+    const last = exHistory(r.id).slice(-1)[0];
+    const w = h('input', { class: 'input', type: 'text', inputmode: 'decimal', value: r.weight == null ? '' : String(r.weight), 'aria-label': `${exName(r.id)} starting weight`,
+      oninput: e => { r.weight = e.target.value; r.edited = true; } });
+    const el = h('div', { class: 'card' },
+      h('div', { class: 'row between' }, h('h3', { style: 'margin:0;font-size:17px' }, exName(r.id)), h('span', { class: 'muted small' }, loadHint(ex))),
+      last && h('div', { class: 'muted small', style: 'margin-top:2px' }, `Last: ${last.sets.length} × ${last.minReps} @ ${fmtW(last.weight)} lb (${fmtDate(last.session.date)})`),
+      h('div', { class: 'grid2', style: 'margin-top:10px' },
+        h('div', null, h('div', { class: 'lab', style: 'margin-top:0' }, `Reps (${mn} to ${mx})`),
+          h('div', { class: 'stepper' },
+            h('button', { class: 'btn', 'aria-label': 'Fewer reps', onclick: () => step(-1) }, '−'),
+            h('div', { class: 'val' }, r.reps),
+            h('button', { class: 'btn', 'aria-label': 'More reps', onclick: () => step(1) }, '+'))),
+        h('div', null, h('div', { class: 'lab', style: 'margin-top:0' }, 'Starting weight (lb)'), w)));
+    function step(d) {
+      r.reps = clamp(r.reps + d, mn, mx);
+      if (!r.edited) r.weight = estimateStart(r.id, r.reps, si.type, si.block);
+      el.replaceWith(rowEl(r));
+    }
+    return el;
+  };
+  rows.forEach(r => list.append(rowEl(r)));
+  const saveBtn = () => {
+    const ops = rows.map(r => ({ t: 'Targets', op: 'upsert', row: {
+      id: `t${si.block}-${r.id}`, block: si.block, season: si.type, exerciseId: r.id, exercise: exName(r.id), reps: r.reps, startWeight: num(r.weight) ?? 0 } }));
+    commit(ops);
+    if (then) startSession(then, { skipTargets: true }); else goBack();
+  };
+  return h('div', null,
+    topbar(`${SEASON_NAME[si.type]} targets`, { back: true, sub: `Season block ${si.block + 1} · ${setting('setsPerLift')} sets · ${mn} to ${mx} reps` }),
+    h('p', { class: 'muted small', style: 'margin:4px 4px 0' }, 'Rep targets stay fixed for this season. Starting weights are estimated from your recent lifts; change any of them.'),
+    list,
+    h('div', { class: 'bottom-bar' }, h('div', { class: 'inner' }, h('button', { class: 'btn primary', onclick: saveBtn }, then ? `Save and start Workout ${then}` : 'Save targets'))));
+};
+
+// ---------------- session ----------------
+VIEWS.session = () => {
+  const d = S.draft;
+  if (!d) { setTimeout(() => go('dash', {}, { replace: true })); return h('div'); }
+  const [mn, mx] = rangeOf(d.season);
+  const title = d.workout === 'Other' ? 'Other workout' : `Workout ${d.workout}`;
+  const list = h('div');
+  d.items.forEach(it => list.append(itemCard(it)));
+  return h('div', null,
+    topbar(title, { sub: `${SEASON_NAME[d.season]} week ${d.seasonWeek} · ${mn} to ${mx} reps`,
+      right: h('button', { class: 'link', onclick: () => modal('Cancel this workout?', 'Nothing from this session will be saved.', [
+        { label: 'Cancel workout', kind: 'danger', onClick: () => { S.draft = null; save(); go('dash', {}, { replace: true }); } },
+        { label: 'Keep going', kind: 'ghost' }]) }, 'Cancel') }),
+    list,
+    !d.items.length && h('div', { class: 'empty' }, 'No exercises yet.'),
+    h('button', { class: 'btn ghost block', style: 'margin-top:8px', onclick: () => go('library', { mode: 'add' }) }, '+ Add exercise'),
+    h('div', { class: 'bottom-bar' }, h('div', { class: 'inner' }, h('button', { class: 'btn primary', onclick: finishSession }, 'Finish workout'))));
+};
+function persist() { saveSoon(); }
+function rerenderCard(it) {
+  const el = document.querySelector(`[data-uid="${it.uid}"]`);
+  if (el) el.replaceWith(itemCard(it));
+}
+function itemCard(it) {
+  const ex = exById(it.exId) || { name: it.exId, load: 'barbell' };
+  const slotEx = it.slot !== it.exId ? exById(it.slot) : null;
+  const d = S.draft;
+  const [mn, mx] = rangeOf(d.season);
+  const card = h('section', { class: 'card lift-card', 'data-uid': it.uid });
+  const head = h('div', { class: 'lift-head' },
+    h('div', { class: 'grow' }, h('h3', null, ex.name), slotEx && h('div', { class: 'muted small' }, `Filling the ${slotEx.name} slot`)),
+    h('div', { class: 'lift-actions' },
+      h('button', { class: 'link', onclick: () => go('library', { mode: 'swap', item: it.uid }) }, 'Swap'),
+      h('button', { class: 'link', onclick: () => modal(`Remove ${ex.name}?`, 'It will be left out of this session.', [
+        { label: 'Remove', kind: 'danger', onClick: () => { d.items = d.items.filter(x => x.uid !== it.uid); save(); render(); } },
+        { label: 'Keep', kind: 'ghost' }]) }, 'Remove')));
+  card.append(head);
+
+  if (it.needsTarget) {
+    const w = h('input', { class: 'input', type: 'text', inputmode: 'decimal', value: it.targetWeight == null ? '' : String(it.targetWeight), 'aria-label': 'Target weight',
+      onchange: e => { const v = num(e.target.value); it.targetWeight = v; it.weightEdited = true; it.sets.forEach(x => { if (!x.done) x.weight = v == null ? '' : String(v); }); persist(); rerenderCard(it); } });
+    const stepR = dlt => {
+      it.targetReps = clamp((it.targetReps || mn) + dlt, mn, mx);
+      if (!it.weightEdited) { it.targetWeight = estimateStart(it.exId, it.targetReps, d.season, d.block); it.sets.forEach(x => { if (!x.done) x.weight = it.targetWeight == null ? '' : String(it.targetWeight); }); }
+      it.sets.forEach(x => { if (!x.done) x.reps = String(it.targetReps); });
+      persist(); rerenderCard(it);
+    };
+    card.append(h('div', { class: 'target-edit' },
+      h('div', { class: 'small', style: 'font-weight:600' }, `New this season: set its target (${mn} to ${mx} reps)`),
+      h('div', { class: 'grid2', style: 'margin-top:8px' },
+        h('div', { class: 'stepper' }, h('button', { class: 'btn', 'aria-label': 'Fewer reps', onclick: () => stepR(-1) }, '−'), h('div', { class: 'val' }, it.targetReps), h('button', { class: 'btn', 'aria-label': 'More reps', onclick: () => stepR(1) }, '+')),
+        h('div', null, w)),
+      h('div', { class: 'muted small', style: 'margin-top:6px' }, `Weight is ${loadHint(ex)}.`)));
+  } else {
+    card.append(h('div', { class: 'target' }, 'Target ', h('b', null, `${it.sets.length} × ${it.targetReps} @ ${fmtW(it.targetWeight)} lb`), ` · ${loadHint(ex)}`));
+  }
+
+  if (it.prompt && !it.promptDone) {
+    const p = it.prompt;
+    card.append(h('div', { class: 'prompt ' + p.kind, role: 'status' },
+      h('div', { class: 'p-icon', 'aria-hidden': 'true' }, p.kind === 'up' ? '↑' : '↓'),
+      h('div', null,
+        h('strong', null, p.kind === 'up' ? `Week ${p.weeks} at ${wLabel(ex, p.from)}. Time to go heavier.` : `Missed reps ${p.weeks} weeks at ${wLabel(ex, p.from)}.`),
+        h('div', { class: 'small' }, p.kind === 'up' ? `Try ${wLabel(ex, p.to)} today.` : `Drop to ${wLabel(ex, p.to)} and build back up.`)),
+      h('div', { class: 'p-btns' },
+        h('button', { class: 'btn small primary', onclick: () => { it.targetWeight = p.to; it.sets.forEach(x => { if (!x.done) x.weight = String(p.to); }); it.promptDone = true; persist(); rerenderCard(it); } }, `Use ${fmtW(p.to)}`),
+        h('button', { class: 'btn small ghost', onclick: () => { it.promptDone = true; persist(); rerenderCard(it); } }, `Keep ${fmtW(p.from)}`))));
+  }
+
+  card.append(h('div', { class: 'set-head' }, h('span', { class: 'set-no' }, 'Set'), h('span', { style: 'text-align:center' }, 'Reps'), h('span', { style: 'text-align:center' }, 'Weight (lb)'), h('span', { style: 'text-align:center' }, 'Done')));
+  it.sets.forEach((x, i) => card.append(setRow(it, x, i)));
+  card.append(h('div', { class: 'row' },
+    h('button', { class: 'link', onclick: () => { const lastSet = it.sets[it.sets.length - 1]; it.sets.push({ reps: lastSet ? lastSet.reps : '', weight: lastSet ? lastSet.weight : '', done: false }); persist(); rerenderCard(it); } }, '+ Add set'),
+    it.sets.length > 1 && h('button', { class: 'link', onclick: () => { it.sets.pop(); persist(); rerenderCard(it); } }, 'Remove last set')));
+  return card;
+}
+function setRow(it, x, i) {
+  const reps = h('input', { type: 'text', inputmode: 'numeric', pattern: '[0-9]*', value: x.reps, 'aria-label': `Set ${i + 1} reps`,
+    oninput: e => { x.reps = e.target.value; persist(); } });
+  const wt = h('input', { type: 'text', inputmode: 'decimal', value: x.weight, 'aria-label': `Set ${i + 1} weight in pounds`,
+    oninput: e => { x.weight = e.target.value; persist(); },
+    onchange: e => { // carry a new weight down to the later sets that are not done yet
+      const v = e.target.value; let changed = false;
+      for (let j = i + 1; j < it.sets.length; j++) if (!it.sets[j].done && it.sets[j].weight !== v) { it.sets[j].weight = v; changed = true; }
+      if (changed) { persist(); rerenderCard(it); }
+    } });
+  return h('div', { class: 'set-row' + (x.done ? ' done' : '') },
+    h('span', { class: 'set-no' }, i + 1),
+    h('label', { class: 'field' }, reps),
+    h('label', { class: 'field' }, wt),
+    h('button', { class: 'check', 'aria-pressed': x.done ? 'true' : 'false', 'aria-label': x.done ? `Set ${i + 1} done. Tap to undo` : `Mark set ${i + 1} done`,
+      onclick: () => {
+        if (!x.done && num(x.reps) == null) { toast('Enter the reps first'); return; }
+        x.done = !x.done;
+        if (x.done && num(x.weight) == null) x.weight = '0';
+        persist(); rerenderCard(it);
+      } }, x.done ? '✓' : ''));
+}
+function finishSession() {
+  const d = S.draft;
+  const doneItems = d.items.filter(it => it.sets.some(x => x.done));
+  if (!doneItems.length) {
+    modal('No sets checked off', 'Tap the box next to each set you finished. Or discard this workout.', [
+      { label: 'Keep logging', kind: 'primary' },
+      { label: 'Discard workout', kind: 'danger', onClick: () => { S.draft = null; save(); go('dash', {}, { replace: true }); } }]);
+    return;
+  }
+  const unchecked = d.items.reduce((n, it) => n + it.sets.filter(x => !x.done && it.sets.some(y => y.done)).length, 0);
+  const doIt = () => {
+    const ops = [{ t: 'Sessions', op: 'upsert', row: { id: d.id, date: d.date, workout: d.workout, season: d.season, block: d.block, seasonWeek: d.seasonWeek, bodyweight: '', imported: false } }];
+    doneItems.forEach(it => {
+      const ex = exById(it.exId) || { name: it.exId, load: '' };
+      let n = 0;
+      it.sets.forEach(x => {
+        if (!x.done) return;
+        n++;
+        ops.push({ t: 'Sets', op: 'upsert', row: { id: `${d.id}-${it.uid}-${n}`, sessionId: d.id, date: d.date, workout: d.workout, season: d.season,
+          exercise: ex.name, exerciseId: it.exId, slot: it.slot, setNo: n, reps: num(x.reps) ?? 0, weight: num(x.weight) ?? 0, load: ex.load, targetReps: it.targetReps } });
+      });
+      if (it.needsTarget && it.targetReps && !targetOf(d.block, it.exId)) {
+        const used = it.targetWeight != null ? it.targetWeight : modeWeight(it.sets.filter(x => x.done).map(x => ({ weight: num(x.weight) || 0 })));
+        ops.push({ t: 'Targets', op: 'upsert', row: { id: `t${d.block}-${it.exId}`, block: d.block, season: d.season, exerciseId: it.exId, exercise: ex.name, reps: it.targetReps, startWeight: used ?? 0 } });
+      }
+    });
+    S.draft = null;
+    commit(ops);
+    go('weighin', { sessionId: d.id }, { replace: true });
+  };
+  if (unchecked) modal(`${plural(unchecked, 'set')} not checked off`, 'Unchecked sets are left out. Finish anyway?', [
+    { label: 'Finish', kind: 'primary', onClick: doIt }, { label: 'Keep logging', kind: 'ghost' }]);
+  else doIt();
+}
+
+// ---------------- library ----------------
+let libQuery = '', libGroup = 'All', libShowAll = false;
+VIEWS.library = ({ mode, item, workout }) => {
+  const d = S.draft;
+  const it = mode === 'swap' && d ? d.items.find(x => x.uid === item) : null;
+  if (mode === 'swap' && !it) { setTimeout(goBack); return h('div'); }
+  const slotId = it ? it.slot : null;
+  const subs = slotId ? new Set(substitutesFor(slotId).map(e => e.id).concat([slotId])) : null;
+  const I = idx();
+  const listEl = h('div');
+  const pick = exId => {
+    if (mode === 'program') {
+      const rows = programRows(workout);
+      const order = rows.length ? Math.max(...rows.map(r => r.order || 0)) + 1 : 1;
+      commit([{ t: 'Program', op: 'upsert', row: { id: uid('p'), workout, order, slot: exId, exerciseId: exId, exercise: exName(exId) } }]);
+      goBack(); return;
+    }
+    if (!S.draft) { goBack(); return; }
+    const si = { block: S.draft.block, type: S.draft.season, week: S.draft.seasonWeek };
+    if (mode === 'swap') {
+      const i = S.draft.items.findIndex(x => x.uid === item);
+      if (i >= 0) S.draft.items[i] = makeItem(exId, S.draft.items[i].slot, si);
+    } else {
+      S.draft.items.push(makeItem(exId, exId, si));
+    }
+    save(); goBack();
+  };
+  const draw = () => {
+    const q = libQuery.trim().toLowerCase();
+    let items = S.data.Exercises.slice();
+    if (subs && !libShowAll) items = items.filter(e => subs.has(e.id));
+    if (libGroup !== 'All') items = items.filter(e => musclesOf(e.primary).some(m => (MUSCLES.find(x => x[0] === m) || [])[2] === libGroup));
+    if (q) items = items.filter(e => e.name.toLowerCase().includes(q) || String(e.primary).toLowerCase().includes(q) || String(e.secondary).toLowerCase().includes(q));
+    items.sort((a, b) => (I.usage.get(b.id) || 0) - (I.usage.get(a.id) || 0) || a.name.localeCompare(b.name));
+    listEl.replaceChildren(
+      ...items.map(e => h('button', { class: 'ex-item', onclick: () => pick(e.id) },
+        h('div', { class: 'grow' }, h('div', { class: 'ename' }, e.name),
+          h('div', { class: 'muted small' }, musclesOf(e.primary).map(m => MUSCLE_LABEL[m]).join(', '),
+            musclesOf(e.secondary).length ? ` · also ${musclesOf(e.secondary).map(m => MUSCLE_LABEL[m]).join(', ')}` : '')),
+        (I.usage.get(e.id) || 0) > 0 && h('span', { class: 'count' }, plural(I.usage.get(e.id), 'session')))),
+      !items.length && h('div', { class: 'empty' }, 'Nothing matches.'));
+  };
+  const search = h('input', { class: 'input', type: 'search', placeholder: 'Search exercises or muscles', value: libQuery, oninput: e => { libQuery = e.target.value; draw(); } });
+  const chips = h('div', { class: 'chips', style: 'margin:8px 0 0' }, ['All'].concat(GROUPS).map(g =>
+    h('button', { class: 'chip', 'aria-pressed': String(libGroup === g), onclick: () => { libGroup = g; chips.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', String(c.textContent === g))); draw(); } }, g)));
+  draw();
+  const title = mode === 'swap' ? `Swap ${exName(it.exId)}` : mode === 'program' ? `Add to Workout ${workout}` : 'Add exercise';
+  return h('div', null,
+    topbar(title, { back: true, sub: mode === 'swap' ? (libShowAll ? 'All exercises' : `Exercises that train the same main muscles as ${exName(slotId)}`) : 'Most-used first' }),
+    h('div', { class: 'search' }, search, chips,
+      mode === 'swap' && h('button', { class: 'link', onclick: () => { libShowAll = !libShowAll; render(); } }, libShowAll ? 'Show substitutes only' : 'Show all exercises')),
+    listEl, customForm(id => pick(id)));
+};
+function customForm(onCreated) {
+  const box = h('div', { class: 'card' });
+  const closed = () => box.replaceChildren(h('button', { class: 'btn ghost block', onclick: open }, "Can't find it? Add your own exercise"));
+  const open = () => {
+    const prim = new Set(), sec = new Set();
+    const name = h('input', { class: 'input', type: 'text', placeholder: 'Exercise name' });
+    const load = h('select', { class: 'input', value: 'dumbbell' }, Object.entries(LOADS).map(([k, v]) => h('option', { value: k }, v.label)));
+    const jump = h('input', { class: 'input', type: 'text', inputmode: 'decimal', value: '5' });
+    load.addEventListener('change', () => { jump.value = String(LOADS[load.value].jump); });
+    const chipSet = set => h('div', { class: 'mchips' }, MUSCLES.map(([k, label]) => {
+      const c = h('button', { class: 'chip', 'aria-pressed': 'false', onclick: () => { set.has(k) ? set.delete(k) : set.add(k); c.setAttribute('aria-pressed', String(set.has(k))); } }, label);
+      return c;
+    }));
+    const err = h('div', { class: 'err-text' });
+    box.replaceChildren(
+      h('h2', null, 'New exercise'),
+      name,
+      h('label', { class: 'lab' }, 'Main muscles (counts as a full set)'), chipSet(prim),
+      h('label', { class: 'lab' }, 'Helper muscles (counts as half a set)'), chipSet(sec),
+      h('div', { class: 'grid2' }, h('div', null, h('label', { class: 'lab' }, 'Weight type'), load), h('div', null, h('label', { class: 'lab' }, 'Smallest jump (lb)'), jump)),
+      err,
+      h('div', { class: 'row', style: 'margin-top:12px' },
+        h('button', { class: 'btn ghost', onclick: closed }, 'Cancel'),
+        h('button', { class: 'btn primary grow', onclick: () => {
+          const nm = name.value.trim();
+          if (!nm) { err.textContent = 'Give it a name.'; return; }
+          if (!prim.size) { err.textContent = 'Pick at least one main muscle.'; return; }
+          const id = 'c_' + nm.toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 30) + '_' + Math.random().toString(36).slice(2, 6);
+          commit([{ t: 'Exercises', op: 'upsert', row: { id, name: nm, primary: [...prim].map(m => MUSCLE_LABEL[m]).join(', '),
+            secondary: [...sec].filter(m => !prim.has(m)).map(m => MUSCLE_LABEL[m]).join(', '), load: load.value, jump: num(jump.value) || LOADS[load.value].jump, custom: true } }]);
+          onCreated(id);
+        } }, 'Save and add')));
+    name.focus();
+  };
+  closed();
+  return box;
+}
+
+// ---------------- weigh-in ----------------
+VIEWS.weighin = ({ sessionId }) => {
+  const ses = sessionId ? idx().sessById.get(sessionId) : null;
+  const last = bwList().slice(-1)[0];
+  const date = ses ? ses.date : today();
+  const dateIn = !ses ? h('input', { class: 'input', type: 'date', value: date, max: today() }) : null;
+  const input = h('input', { class: 'input', type: 'text', inputmode: 'decimal', value: last ? String(last.lbs) : '', style: 'height:72px;font-size:36px;text-align:center;font-weight:650', 'aria-label': 'Bodyweight in pounds' });
+  const next = () => ses ? go('summary', { sessionId }, { replace: true }) : goBack();
+  const saveIt = () => {
+    const v = num(input.value);
+    if (v == null || v < 50 || v > 500) { toast('Enter your weight in pounds'); return; }
+    const dt = dateIn ? (dateIn.value || today()) : date;
+    const ops = [{ t: 'Bodyweight', op: 'upsert', row: { id: ses ? 'bw-' + ses.id : uid('bw'), date: dt, lbs: v, sessionId: ses ? ses.id : '' } }];
+    if (ses) ops.push({ t: 'Sessions', op: 'upsert', row: { id: ses.id, bodyweight: v } });
+    commit(ops); next();
+  };
+  return h('div', null,
+    topbar('Weigh in', { back: !ses, sub: ses ? 'End of workout' : null }),
+    h('div', { class: 'card stack' },
+      dateIn && h('div', null, h('label', { class: 'lab', style: 'margin-top:0' }, 'Date'), dateIn),
+      h('label', { class: 'lab', style: 'margin-top:0' }, 'Bodyweight (lb)'), input,
+      last && h('div', { class: 'muted small' }, `Last: ${fmtW(last.lbs)} lb on ${fmtDate(last.date)}`)),
+    h('div', { class: 'bottom-bar' }, h('div', { class: 'inner' },
+      h('button', { class: 'btn ghost', onclick: next }, ses ? 'Skip (no scale)' : 'Cancel'),
+      h('button', { class: 'btn primary', onclick: saveIt }, 'Save'))));
+};
+
+// ---------------- summary ----------------
+VIEWS.summary = ({ sessionId }) => {
+  const I = idx();
+  const ses = I.sessById.get(sessionId);
+  if (!ses) { setTimeout(() => go('dash', {}, { replace: true })); return h('div'); }
+  const sets = I.setsBySession.get(sessionId) || [];
+  const exIds = [...new Set(sets.map(x => x.exerciseId))];
+  const wkCount = sessionsInWeek(mondayOf(ses.date)).length, goal = setting('sessionsPerWeek');
+  const si = seasonInfo();
+  const rows = exIds.map(id => {
+    const mine = sets.filter(x => x.exerciseId === id);
+    const hist = exHistory(id);
+    const i = hist.findIndex(r => r.session.id === sessionId);
+    const cur = hist[i];
+    const prev = hist.slice(0, i).filter(r => r.session.season === ses.season).slice(-1)[0];
+    let cmp = prev ? (same(cur.weight, prev.weight) ? 'Same weight as last time' : `${cur.weight > prev.weight ? '+' : '−'}${fmtW(Math.abs(cur.weight - prev.weight))} lb vs last time`) : `First ${SEASON_NAME[ses.season].toLowerCase()} session for this lift`;
+    const slot = mine[0].slot;
+    const st = liftState(id, slot, si);
+    const nextNote = st.prompt ? (st.prompt.kind === 'up' ? `Next time: try ${fmtW(st.prompt.to)} lb` : `Next time: drop to ${fmtW(st.prompt.to)} lb`) : null;
+    return h('div', { class: 'lift-row', onclick: () => go('lift', { exId: id }) },
+      h('div', { class: 'grow' },
+        h('div', { class: 'name' }, exName(id)),
+        h('div', { class: 'muted small' }, `${mine.map(x => x.reps).join(', ')} reps @ ${fmtW(cur.weight)} lb · ${cmp}`),
+        nextNote && h('div', { class: 'small', style: 'color:var(--accent-text);margin-top:2px' }, nextNote)),
+      cur.hit === true ? h('span', { class: 'status hit' }, h('span', { 'aria-hidden': 'true' }, '✓'), 'Hit') :
+        cur.hit === false ? h('span', { class: 'status miss' }, h('span', { 'aria-hidden': 'true' }, '✗'), 'Missed') : null);
+  });
+  return h('div', null,
+    topbar(`${ses.workout === 'Other' ? 'Workout' : 'Workout ' + ses.workout} done`, { sub: fmtDateLong(ses.date) }),
+    h('div', { class: 'tiles' },
+      h('div', { class: 'tile' }, h('div', { class: 'label' }, 'This week'), h('div', { class: 'value' }, `${wkCount} of ${goal}`), dots(wkCount, goal)),
+      h('div', { class: 'tile' }, h('div', { class: 'label' }, 'Bodyweight'), h('div', { class: 'value' }, ses.bodyweight ? fmtW(ses.bodyweight) : '-'), h('div', { class: 'sub' }, ses.bodyweight ? `trend ${fmt1(trendAt(ses.date))}` : 'not logged')),
+      h('div', { class: 'tile' }, h('div', { class: 'label' }, 'Next workout'), h('div', { class: 'value' }, nextWorkout()))),
+    h('div', { class: 'card' }, h('h2', null, 'Lifts'), rows),
+    h('div', { class: 'bottom-bar' }, h('div', { class: 'inner' }, h('button', { class: 'btn primary', onclick: () => go('dash', {}, { replace: true }) }, 'Done'))));
+};
+function dots(n, goal) {
+  const total = Math.max(goal, n);
+  return h('div', { class: 'dots', 'aria-hidden': 'true' }, Array.from({ length: total }, (_, i) => h('span', { class: i < n ? 'on' : '' })));
+}
+
+// ---------------- dashboard ----------------
+let bwRange = '1y', bwTable = false;
+VIEWS.dash = () => {
+  const si = seasonInfo();
+  const monday = mondayOf(today());
+  const wk = sessionsInWeek(monday).length, goal = setting('sessionsPerWeek');
+  const daysLeft = 7 - ((parseYmd(today()).getDay() + 6) % 7);
+  const nx = nextWorkout();
+  const [mn, mx] = rangeOf(si.type);
+
+  // Next goals
+  const goals = [];
+  if (wk < goal) goals.push(['', `Train Workout ${nx}`, `${goal - wk} more this week · ${plural(daysLeft, 'day')} left including today`]);
+  else goals.push(['ok', `Weekly goal done (${wk} of ${goal})`, `Next up: Workout ${nx}`]);
+  const lifts = programExerciseIds().map(id => ({ id, st: liftState(id, id, si) }));
+  lifts.filter(l => l.st.prompt).forEach(l => { const e = exById(l.id), p = l.st.prompt; goals.push([p.kind, `${exName(l.id)}: ${p.kind === 'up' ? 'go to' : 'drop to'} ${wLabel(e, p.to)}`,
+    p.kind === 'up' ? `${plural(p.weeks - 1, 'week')} at ${wLabel(e, p.from)} with reps hit` : `Missed reps ${plural(p.weeks, 'week')} at ${wLabel(e, p.from)}`]); });
+  const trendNow = trendAt(today());
+  const sunday = addDays(monday, 6);
+  const p1 = paceAt(sunday, 1);
+  if (p1 != null && trendNow != null) {
+    if (trendNow >= p1 - 0.5) goals.push(['ok', 'Bodyweight on 1-year pace', `Stay at or above ${fmt1(p1)} lb by ${fmtDate(sunday)}`]);
+    else goals.push(['', `Bodyweight: reach ${fmt1(p1)} lb`, `That is the 1-year pace for ${fmtDate(sunday)}. The 2-year pace is ${fmt1(paceAt(sunday, 2))}.`]);
+  }
+  if (si.week === si.len) goals.push(['', `Last ${SEASON_NAME[si.type].toLowerCase()} week`, `${SEASON_NAME[other(si.type)]} (${rangeOf(other(si.type)).join(' to ')} reps) starts after your next training week.`]);
+  if (programExerciseIds().some(id => !targetOf(si.block, id))) goals.push(['', `Set ${SEASON_NAME[si.type].toLowerCase()} targets`, 'You will be asked before your next A or B workout.']);
+
+  const goalsCard = h('div', { class: 'card' }, h('h2', null, 'Next goals'),
+    h('ul', { class: 'goals' }, goals.map(([kind, title, sub]) => h('li', null,
+      h('span', { class: 'gicon ' + kind, 'aria-hidden': 'true' }, kind === 'up' ? '↑' : kind === 'drop' ? '↓' : kind === 'ok' ? '✓' : '•'),
+      h('div', null, h('div', { style: 'font-weight:600' }, title), h('div', { class: 'muted small' }, sub))))));
+
+  const liftsCard = h('div', { class: 'card' },
+    h('div', { class: 'row between' }, h('h2', { style: 'margin:0' }, 'Lifts this season'), h('button', { class: 'link', onclick: () => go('targets', {}) }, 'Targets')),
+    h('div', { class: 'muted small', style: 'margin-bottom:4px' }, `${SEASON_NAME[si.type]}: ${setting('setsPerLift')} sets of ${mn} to ${mx} reps`),
+    lifts.map(({ id, st }) => h('div', { class: 'lift-row', onclick: () => go('lift', { exId: id }) },
+      h('div', { class: 'grow' }, h('div', { class: 'name' }, exName(id)),
+        h('div', { class: 'muted small' }, st.reps != null ? `${setting('setsPerLift')} × ${st.reps} @ ${fmtW(st.weight)} lb` : 'No target yet')),
+      statusChip(st), h('span', { class: 'chev', 'aria-hidden': 'true' }, '›'))));
+
+  return h('div', null,
+    topbar('Gym Log', { right: h('button', { class: 'icon-btn', 'aria-label': 'Settings', onclick: () => go('settings') }, '⚙') }),
+    h('div', { class: 'tiles' },
+      h('div', { class: 'tile' }, h('div', { class: 'label' }, 'This week'), h('div', { class: 'value' }, `${wk} of ${goal}`), dots(wk, goal)),
+      h('div', { class: 'tile' }, h('div', { class: 'label' }, SEASON_NAME[si.type]), h('div', { class: 'value' }, `Week ${si.week}`), h('div', { class: 'sub' }, `of ${si.len}`)),
+      h('div', { class: 'tile' }, h('div', { class: 'label' }, 'Next workout'), h('div', { class: 'value' }, nx), h('div', { class: 'sub' }, 'Any day'))),
+    goalsCard,
+    bodyweightCard(),
+    liftsCard,
+    muscleCard(monday),
+    h('div', { class: 'grid2', style: 'margin-top:12px' },
+      h('button', { class: 'btn ghost', onclick: () => go('history') }, 'History'),
+      h('button', { class: 'btn ghost', onclick: () => go('weighin', {}) }, 'Log weigh-in')),
+    h('div', { class: 'bottom-bar' }, h('div', { class: 'inner' },
+      h('button', { class: 'btn primary', onclick: () => S.draft ? go('session') : go('pick') }, S.draft ? 'Resume workout' : 'Start workout'))));
+};
+
+function bodyweightCard() {
+  const trend = trendAt(today());
+  const w0 = setting('goalStartWeight'), gain = setting('goalGain'), d0 = setting('goalStartDate');
+  const card = h('div', { class: 'card' });
+  card.append(h('h2', null, 'Bodyweight'));
+  if (trend == null) { card.append(h('p', { class: 'muted' }, 'No weigh-ins yet.')); return card; }
+  const goalW = w0 != null ? w0 + gain : null;
+  const prog = goalW != null ? clamp((trend - w0) / gain, 0, 1) : null;
+  const p1 = paceAt(today(), 1), p2 = paceAt(today(), 2);
+  let paceText = '';
+  if (p1 != null) paceText = trend >= p1 - 0.5 ? 'On 1-year pace' : trend >= p2 - 0.5 ? 'Between 1-year and 2-year pace' : 'Behind 2-year pace';
+  card.append(
+    h('div', { class: 'hero' }, fmt1(trend), h('small', null, 'lb trend')),
+    w0 != null && h('div', { class: 'muted small' }, `${trend - w0 >= 0 ? '+' : '−'}${fmt1(Math.abs(trend - w0))} lb since ${fmtDate(d0)} · goal ${fmt1(goalW)} lb`),
+    prog != null && h('div', { class: 'meter', role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.round(prog * 100)), 'aria-label': 'Progress to bodyweight goal' }, h('div', { style: `width:${Math.max(prog * 100, 0.5)}%` })),
+    prog != null && h('div', { class: 'row between small' }, h('span', { class: 'muted' }, `${Math.round(prog * 100)}% of +${fmtW(gain)} lb`), h('span', null, paceText)));
+  const holder = h('div', { class: 'chart' });
+  const chips = h('div', { class: 'chips', role: 'group', 'aria-label': 'Time range' }, [['3m', '3M'], ['6m', '6M'], ['1y', '1Y'], ['all', 'All']].map(([k, label]) =>
+    h('button', { class: 'chip', 'aria-pressed': String(bwRange === k), onclick: () => { bwRange = k; chips.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.k === k))); drawBwChart(holder); } , 'data-k': k }, label)));
+  const legend = h('div', { class: 'legend' },
+    h('span', null, h('i', { class: 'key-dot', style: 'background:var(--dot)' }), 'Weigh-in'),
+    h('span', null, h('i', { class: 'key-line', style: 'background:var(--s1)' }), `Trend (last ${setting('trendWeighIns')})`),
+    w0 != null && h('span', null, h('i', { class: 'key-line', style: 'background:var(--s2)' }), '1-year pace'),
+    w0 != null && h('span', null, h('i', { class: 'key-line', style: 'background:var(--s3)' }), '2-year pace'));
+  const tableBox = h('div');
+  const tableBtn = h('button', { class: 'link', onclick: () => { bwTable = !bwTable; drawTable(); } });
+  const drawTable = () => {
+    tableBtn.textContent = bwTable ? 'Hide table' : 'Show as table';
+    tableBox.replaceChildren(bwTable ? h('table', { class: 'tbl' },
+      h('thead', null, h('tr', null, h('th', null, 'Date'), h('th', { class: 'r' }, 'Weigh-in'), h('th', { class: 'r' }, 'Trend'), w0 != null && h('th', { class: 'r' }, '1-yr pace'))),
+      h('tbody', null, trendSeries().slice().reverse().map(r => h('tr', null, h('td', null, fmtDateY(r.date)), h('td', { class: 'r' }, fmt1(r.lbs)), h('td', { class: 'r' }, fmt1(r.trend)), w0 != null && h('td', { class: 'r' }, fmt1(paceAt(r.date, 1))))))) : '');
+  };
+  drawTable();
+  card.append(chips, legend, holder, tableBtn, tableBox);
+  requestAnimationFrame(() => drawBwChart(holder));
+  return card;
+}
+
+function muscleCard(monday) {
+  const tot = muscleSets(monday);
+  const max = Math.max(6, ...Object.values(tot));
+  const card = h('div', { class: 'card' },
+    h('h2', null, 'Sets per muscle this week'),
+    h('div', { class: 'muted small', style: 'margin:-6px 0 10px' }, `Main muscle = 1 set, helper muscle = ${setting('secondaryCredit')} set`));
+  GROUPS.forEach(g => {
+    card.append(h('div', { class: 'mgroup' }, g));
+    MUSCLES.filter(m => m[2] === g).forEach(([k, label]) => {
+      const v = tot[k] || 0;
+      card.append(h('div', { class: 'mbar' + (v ? '' : ' zero'), role: 'img', 'aria-label': `${label}: ${fmtW(v)} sets` },
+        h('span', { class: 'label' }, label),
+        h('div', { class: 'track' }, v > 0 && h('div', { class: 'fill', style: `width:calc((100% - 40px) * ${v / max})` }), h('span', { class: 'val' }, fmtW(v)))));
+    });
+  });
+  return card;
+}
+
+// ---------------- charts ----------------
+function niceStep(span) {
+  const steps = [0.5, 1, 2, 2.5, 5, 10, 20, 25, 50, 100];
+  for (const st of steps) if (span / st <= 5) return st;
+  return 100;
+}
+function makeTip(holder) {
+  let tip = holder.querySelector('.tip');
+  if (!tip) { tip = h('div', { class: 'tip', hidden: true }); holder.append(tip); }
+  return tip;
+}
+function placeTip(holder, tip, x) {
+  const w = holder.clientWidth;
+  tip.hidden = false;
+  const tw = tip.offsetWidth;
+  let left = x + 12; if (left + tw > w) left = x - tw - 12; if (left < 0) left = 0;
+  tip.style.left = left + 'px';
+}
+function tipRow(key, value, label) {
+  return h('div', { class: 't-row' }, key, h('b', null, value), h('span', { class: 'muted' }, label));
+}
+function monthTicks(start, end, X, minGap) {
+  const out = []; const d = parseYmd(start); d.setDate(1); d.setMonth(d.getMonth() + 1);
+  let lastX = -1e9;
+  while (ymd(d) <= end) {
+    const x = X(ymd(d));
+    if (x - lastX >= minGap) { out.push({ x, label: d.toLocaleDateString(undefined, d.getMonth() === 0 ? { month: 'short', year: '2-digit' } : { month: 'short' }) }); lastX = x; }
+    d.setMonth(d.getMonth() + 1);
+  }
+  return out;
+}
+
+function drawBwChart(holder) {
+  const width = Math.max(260, holder.clientWidth || 320), height = 210;
+  const m = { l: 34, r: 34, t: 10, b: 24 };
+  const data = trendSeries();
+  holder.replaceChildren();
+  if (!data.length) return;
+  const lastDate = [today(), data[data.length - 1].date].sort()[1];
+  const end = addDays(lastDate, 14);
+  const days = { '3m': 91, '6m': 182, '1y': 365 }[bwRange];
+  const start = days ? addDays(end, -days) : addDays(data[0].date, -7);
+  const vis = data.filter(d => d.date >= start && d.date <= end);
+  const d0 = setting('goalStartDate'), hasGoal = !!d0 && setting('goalStartWeight') != null;
+  const paceFrom = hasGoal ? (d0 > start ? d0 : start) : null;
+  const pace = hasGoal && paceFrom <= end ? [1, 2].map(y => ({ y, a: paceAt(paceFrom, y), b: paceAt(end, y) })) : [];
+  const ys = vis.flatMap(d => [d.lbs, d.trend]).concat(pace.flatMap(p => [p.a, p.b])).filter(v => v != null);
+  if (!ys.length) { holder.append(h('p', { class: 'muted small' }, 'No weigh-ins in this range.')); return; }
+  let lo = Math.min(...ys), hi = Math.max(...ys);
+  if (hi - lo < 2) { lo -= 1; hi += 1; }
+  const stp = niceStep(hi - lo);
+  const y0 = Math.floor(lo / stp) * stp, y1 = Math.ceil(hi / stp) * stp;
+  const span = Math.max(1, daysBetween(start, end));
+  const X = d => m.l + (daysBetween(start, d) / span) * (width - m.l - m.r);
+  const Y = v => m.t + (1 - (v - y0) / (y1 - y0)) * (height - m.t - m.b);
+  const svg = s('svg', { width, height, viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': 'Bodyweight chart. Use Show as table for the values.' });
+  for (let v = y0; v <= y1 + 1e-9; v += stp) {
+    svg.append(s('line', { x1: m.l, x2: width - m.r, y1: Y(v), y2: Y(v), stroke: v === y0 ? 'var(--axis)' : 'var(--grid)', 'stroke-width': 1, 'shape-rendering': 'crispEdges' }));
+    svg.append(s('text', { x: m.l - 6, y: Y(v) + 4, 'text-anchor': 'end' }, fmtW(v)));
+  }
+  monthTicks(start, end, X, 40).forEach(t => svg.append(s('text', { x: t.x, y: height - 6, 'text-anchor': 'middle' }, t.label)));
+  const colors = { 1: 'var(--s2)', 2: 'var(--s3)' };
+  pace.forEach(p => svg.append(s('line', { x1: X(paceFrom), y1: Y(p.a), x2: X(end), y2: Y(p.b), stroke: colors[p.y], 'stroke-width': 2, 'stroke-linecap': 'round' })));
+  if (pace.length === 2 && Math.abs(Y(pace[0].b) - Y(pace[1].b)) >= 13) {
+    pace.forEach(p => svg.append(s('text', { x: width - m.r + 4, y: Y(p.b) + 4 }, `${p.y} yr`)));
+  }
+  if (vis.length > 1) svg.append(s('polyline', { points: vis.map(d => `${X(d.date)},${Y(d.trend)}`).join(' '), fill: 'none', stroke: 'var(--s1)', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+  vis.forEach(d => svg.append(s('circle', { cx: X(d.date), cy: Y(d.lbs), r: 4, fill: 'var(--dot)', stroke: 'var(--surface)', 'stroke-width': 2 })));
+  const cross = s('line', { y1: m.t, y2: height - m.b, stroke: 'var(--axis)', 'stroke-width': 1, visibility: 'hidden' });
+  const hi1 = s('circle', { r: 5, fill: 'var(--s1)', stroke: 'var(--surface)', 'stroke-width': 2, visibility: 'hidden' });
+  svg.append(cross, hi1);
+  const hit = s('rect', { x: m.l, y: 0, width: width - m.l - m.r, height, fill: 'transparent' });
+  svg.append(hit);
+  holder.append(svg);
+  const tip = makeTip(holder);
+  const show = ev => {
+    if (!vis.length) return;
+    const r = svg.getBoundingClientRect();
+    const px = ev.clientX - r.left;
+    let best = vis[0];
+    vis.forEach(d => { if (Math.abs(X(d.date) - px) < Math.abs(X(best.date) - px)) best = d; });
+    const x = X(best.date);
+    cross.setAttribute('x1', x); cross.setAttribute('x2', x); cross.setAttribute('visibility', 'visible');
+    hi1.setAttribute('cx', x); hi1.setAttribute('cy', Y(best.trend)); hi1.setAttribute('visibility', 'visible');
+    tip.replaceChildren(h('div', { class: 't-date' }, fmtDateY(best.date)),
+      tipRow(h('i', { class: 'key-dot', style: 'background:var(--dot)' }), fmt1(best.lbs), 'weigh-in'),
+      tipRow(h('i', { class: 'key-line', style: 'background:var(--s1)' }), fmt1(best.trend), 'trend'),
+      paceAt(best.date, 1) != null && tipRow(h('i', { class: 'key-line', style: 'background:var(--s2)' }), fmt1(paceAt(best.date, 1)), '1-yr pace'),
+      paceAt(best.date, 2) != null && tipRow(h('i', { class: 'key-line', style: 'background:var(--s3)' }), fmt1(paceAt(best.date, 2)), '2-yr pace'));
+    placeTip(holder, tip, x);
+  };
+  const hide = () => { tip.hidden = true; cross.setAttribute('visibility', 'hidden'); hi1.setAttribute('visibility', 'hidden'); };
+  hit.addEventListener('pointerdown', show); hit.addEventListener('pointermove', show);
+  hit.addEventListener('pointerleave', hide); hit.addEventListener('pointercancel', hide);
+}
+
+function drawLiftChart(holder, exId) {
+  const ex = exById(exId); const added = ex && ex.load === 'added';
+  const hist = exHistory(exId);
+  holder.replaceChildren();
+  if (!hist.length) { holder.append(h('p', { class: 'muted small' }, 'No sessions yet.')); return; }
+  const pts = hist.map(r => ({ date: r.session.date, block: r.session.block, season: r.session.season, w: r.weight,
+    v: added ? r.weight + (r.session.bodyweight || trendAt(r.session.date) || 0) : r.weight, r }));
+  const width = Math.max(260, holder.clientWidth || 320), height = 190;
+  const m = { l: 36, r: 12, t: 10, b: 24 };
+  const start = addDays(pts[0].date, -5), end = addDays([today(), pts[pts.length - 1].date].sort()[1], 5);
+  let lo = Math.min(...pts.map(p => p.v)), hi = Math.max(...pts.map(p => p.v));
+  if (hi - lo < 10) { lo -= 5; hi += 5; }
+  const stp = niceStep(hi - lo);
+  const y0 = Math.max(0, Math.floor(lo / stp) * stp), y1 = Math.ceil(hi / stp) * stp;
+  const span = Math.max(1, daysBetween(start, end));
+  const X = d => m.l + (daysBetween(start, d) / span) * (width - m.l - m.r);
+  const Y = v => m.t + (1 - (v - y0) / (y1 - y0)) * (height - m.t - m.b);
+  const svg = s('svg', { width, height, viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': `${ex ? ex.name : exId} weight over time. The table below lists every session.` });
+  for (let v = y0; v <= y1 + 1e-9; v += stp) {
+    svg.append(s('line', { x1: m.l, x2: width - m.r, y1: Y(v), y2: Y(v), stroke: v === y0 ? 'var(--axis)' : 'var(--grid)', 'stroke-width': 1, 'shape-rendering': 'crispEdges' }));
+    svg.append(s('text', { x: m.l - 6, y: Y(v) + 4, 'text-anchor': 'end' }, fmtW(v)));
+  }
+  monthTicks(start, end, X, 40).forEach(t => svg.append(s('text', { x: t.x, y: height - 6, 'text-anchor': 'middle' }, t.label)));
+  const color = { hyp: 'var(--s1)', str: 'var(--s2)' };
+  const blocks = [...new Set(pts.map(p => p.block))];
+  blocks.forEach(b => {
+    const bp = pts.filter(p => p.block === b);
+    if (bp.length > 1) svg.append(s('polyline', { points: bp.map(p => `${X(p.date)},${Y(p.v)}`).join(' '), fill: 'none', stroke: color[bp[0].season] || 'var(--s1)', 'stroke-width': 2, 'stroke-linejoin': 'round' }));
+  });
+  pts.forEach(p => svg.append(s('circle', { cx: X(p.date), cy: Y(p.v), r: 4, fill: color[p.season] || 'var(--s1)', stroke: 'var(--surface)', 'stroke-width': 2 })));
+  const cross = s('line', { y1: m.t, y2: height - m.b, stroke: 'var(--axis)', 'stroke-width': 1, visibility: 'hidden' });
+  svg.append(cross);
+  const hit = s('rect', { x: 0, y: 0, width, height, fill: 'transparent' });
+  svg.append(hit);
+  holder.append(svg);
+  const tip = makeTip(holder);
+  const show = ev => {
+    const rc = svg.getBoundingClientRect(); const px = ev.clientX - rc.left;
+    let best = pts[0];
+    pts.forEach(p => { if (Math.abs(X(p.date) - px) < Math.abs(X(best.date) - px)) best = p; });
+    const x = X(best.date);
+    cross.setAttribute('x1', x); cross.setAttribute('x2', x); cross.setAttribute('visibility', 'visible');
+    tip.replaceChildren(h('div', { class: 't-date' }, `${fmtDateY(best.date)} · ${SEASON_NAME[best.season]}`),
+      tipRow(h('i', { class: 'key-dot', style: `background:${color[best.season]}` }), `${fmtW(best.v)} lb`, added ? 'total load' : 'working weight'),
+      added && h('div', { class: 'muted' }, `+${fmtW(best.w)} lb added`),
+      h('div', { class: 'muted' }, `Reps: ${best.r.sets.map(x => x.reps).join(', ')}`));
+    placeTip(holder, tip, x);
+  };
+  const hide = () => { tip.hidden = true; cross.setAttribute('visibility', 'hidden'); };
+  hit.addEventListener('pointerdown', show); hit.addEventListener('pointermove', show);
+  hit.addEventListener('pointerleave', hide); hit.addEventListener('pointercancel', hide);
+}
+
+// ---------------- lift detail ----------------
+VIEWS.lift = ({ exId }) => {
+  const ex = exById(exId);
+  if (!ex) { setTimeout(goBack); return h('div'); }
+  const si = seasonInfo();
+  const st = liftState(exId, exId, si);
+  const added = ex.load === 'added';
+  const hist = exHistory(exId);
+  const seasons = [...new Set(hist.map(r => r.session.season))];
+  const holder = h('div', { class: 'chart' });
+  requestAnimationFrame(() => drawLiftChart(holder, exId));
+  const jump = h('input', { class: 'input', type: 'text', inputmode: 'decimal', value: String(jumpOf(ex)), onchange: e => {
+    const v = num(e.target.value); if (!v || v <= 0) { toast('Enter a positive number'); return; }
+    commit([{ t: 'Exercises', op: 'upsert', row: { id: ex.id, jump: v } }]); toast('Saved');
+  } });
+  return h('div', null,
+    topbar(ex.name, { back: true, sub: `${musclesOf(ex.primary).map(m => MUSCLE_LABEL[m]).join(', ')} · ${LOADS[ex.load] ? LOADS[ex.load].label : ex.load}` }),
+    h('div', { class: 'card' },
+      h('div', { class: 'row between' }, h('h2', { style: 'margin:0' }, `This ${SEASON_NAME[si.type].toLowerCase()} season`), statusChip(st)),
+      h('div', { style: 'font-size:22px;font-weight:650;margin-top:6px' }, st.reps != null ? `${setting('setsPerLift')} × ${st.reps} @ ${fmtW(st.weight)} lb` : 'No target yet'),
+      h('div', { class: 'muted small' }, st.hist.length ? `${plural(st.weeksAt, 'week')} at this weight` : 'Not done this season yet'),
+      h('button', { class: 'link', onclick: () => go('targets', {}) }, 'Edit season targets')),
+    h('div', { class: 'card' },
+      h('h2', null, added ? 'Total load over time' : 'Working weight over time'),
+      added && h('div', { class: 'muted small', style: 'margin:-6px 0 6px' }, 'Added weight plus your bodyweight on that day.'),
+      seasons.length > 1 && h('div', { class: 'legend' },
+        h('span', null, h('i', { class: 'key-dot', style: 'background:var(--s1)' }), 'Hypertrophy'),
+        h('span', null, h('i', { class: 'key-dot', style: 'background:var(--s2)' }), 'Strength')),
+      seasons.length === 1 && h('div', { class: 'muted small' }, `All ${SEASON_NAME[seasons[0]].toLowerCase()} sessions`),
+      holder,
+      h('table', { class: 'tbl' },
+        h('thead', null, h('tr', null, h('th', null, 'Date'), h('th', null, 'Season'), h('th', null, 'Reps'), h('th', { class: 'r' }, added ? 'Added' : 'Weight'), h('th', { class: 'r' }, 'Result'))),
+        h('tbody', null, hist.slice().reverse().map(r => h('tr', null,
+          h('td', null, fmtDate(r.session.date)), h('td', null, SEASON_NAME[r.session.season] ? SEASON_NAME[r.session.season].slice(0, 5) + '.' : ''),
+          h('td', null, r.sets.map(x => x.reps).join(', ')), h('td', { class: 'r' }, fmtW(r.weight)),
+          h('td', { class: 'r' }, r.hit === true ? '✓ Hit' : r.hit === false ? '✗ Missed' : '-')))))),
+    h('div', { class: 'card' }, h('label', { class: 'lab', style: 'margin-top:0' }, `Smallest weight jump (lb, ${loadHint(ex)})`), jump));
+};
+
+// ---------------- history ----------------
+let histTab = 'workouts';
+VIEWS.history = () => {
+  const I = idx();
+  const tabs = h('div', { class: 'tabs', role: 'tablist' },
+    h('button', { role: 'tab', 'aria-selected': String(histTab === 'workouts'), onclick: () => { histTab = 'workouts'; render(); } }, 'Workouts'),
+    h('button', { role: 'tab', 'aria-selected': String(histTab === 'weights'), onclick: () => { histTab = 'weights'; render(); } }, 'Weigh-ins'));
+  let body;
+  if (histTab === 'workouts') {
+    const list = S.data.Sessions.slice().sort(byDate).reverse();
+    body = list.length ? list.map(ses => {
+      const sets = I.setsBySession.get(ses.id) || [];
+      const names = [...new Set(sets.map(x => exName(x.exerciseId)))];
+      return h('button', { class: 'hist-item', onclick: () => go('sessionDetail', { id: ses.id }) },
+        h('div', { class: 'row between' }, h('strong', null, `${ses.workout === 'Other' ? 'Other' : 'Workout ' + ses.workout}`), h('span', { class: 'muted small' }, fmtDateY(ses.date))),
+        h('div', { class: 'muted small' }, `${SEASON_NAME[ses.season] || ''}${ses.imported ? ' (imported)' : ''} · ${names.join(', ') || 'no sets'}`));
+    }) : h('div', { class: 'empty' }, 'No workouts yet.');
+  } else {
+    const list = bwList().reverse();
+    body = h('div', { class: 'card' },
+      h('button', { class: 'btn ghost block', onclick: () => go('weighin', {}) }, '+ Add weigh-in'),
+      h('table', { class: 'tbl' }, h('tbody', null, list.map(r => h('tr', null,
+        h('td', null, fmtDateY(r.date)), h('td', { class: 'r' }, `${fmt1(r.lbs)} lb`),
+        h('td', { class: 'r' }, h('button', { class: 'link', 'aria-label': `Delete weigh-in on ${fmtDate(r.date)}`, onclick: () => modal('Delete this weigh-in?', `${fmt1(r.lbs)} lb on ${fmtDateY(r.date)}`, [
+          { label: 'Delete', kind: 'danger', onClick: () => { const ops = [{ t: 'Bodyweight', op: 'delete', id: r.id }]; if (r.sessionId) ops.push({ t: 'Sessions', op: 'upsert', row: { id: r.sessionId, bodyweight: '' } }); commit(ops); render(); } },
+          { label: 'Keep', kind: 'ghost' }]) }, 'Delete')))))));
+  }
+  return h('div', null, topbar('History', { back: true }), tabs, body);
+};
+VIEWS.sessionDetail = ({ id }) => {
+  const I = idx();
+  const ses = I.sessById.get(id);
+  if (!ses) { setTimeout(goBack); return h('div'); }
+  const sets = I.setsBySession.get(id) || [];
+  const groups = [...new Set(sets.map(x => x.exerciseId))];
+  return h('div', null,
+    topbar(ses.workout === 'Other' ? 'Other workout' : `Workout ${ses.workout}`, { back: true, sub: `${fmtDateLong(ses.date)} · ${SEASON_NAME[ses.season] || ''}${ses.imported ? ' (imported)' : ''}` }),
+    groups.map(exId => h('div', { class: 'card' },
+      h('h2', null, exName(exId)),
+      h('table', { class: 'tbl' }, h('tbody', null, sets.filter(x => x.exerciseId === exId).map(x => h('tr', null,
+        h('td', null, `Set ${x.setNo}`), h('td', { class: 'r' }, `${x.reps} reps`), h('td', { class: 'r' }, `${fmtW(x.weight)} lb`))))))),
+    ses.bodyweight ? h('div', { class: 'card' }, `Bodyweight: ${fmt1(ses.bodyweight)} lb`) : null,
+    h('button', { class: 'btn danger block', style: 'margin-top:12px', onclick: () => modal('Delete this workout?', 'Its sets and weigh-in are removed from the app and the sheet.', [
+      { label: 'Delete workout', kind: 'danger', onClick: () => {
+        const ops = sets.map(x => ({ t: 'Sets', op: 'delete', id: x.id }));
+        ops.push({ t: 'Sessions', op: 'delete', id: ses.id });
+        S.data.Bodyweight.filter(b => b.sessionId === ses.id).forEach(b => ops.push({ t: 'Bodyweight', op: 'delete', id: b.id }));
+        commit(ops); goBack();
+      } }, { label: 'Keep', kind: 'ghost' }]) }, 'Delete workout'));
+};
+
+// ---------------- settings ----------------
+VIEWS.settings = () => {
+  const setRow = (k, label, type = 'number', opts) => {
+    const v = setting(k);
+    let input;
+    const onchange = e => {
+      let val = e.target.value;
+      if (NUMERIC.has(k)) { const n = num(val); if (n == null) { toast('Enter a number'); return; } val = n; }
+      commit([{ t: 'Settings', op: 'upsert', row: { key: k, value: val } }]);
+      toast('Saved');
+    };
+    if (type === 'select') input = h('select', { class: 'input', value: v, onchange }, opts.map(([val, lab]) => h('option', { value: val }, lab)));
+    else input = h('input', { class: 'input', type: type === 'date' ? 'date' : 'text', inputmode: type === 'number' ? 'decimal' : null, value: v == null ? '' : String(v), onchange });
+    return h('div', null, h('label', { class: 'lab' }, label), input);
+  };
+  const url = h('input', { class: 'input', type: 'url', value: S.config.url, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
+  const key = h('input', { class: 'input', type: 'password', value: S.config.key, autocomplete: 'off' });
+  const progCard = w => h('div', { class: 'card' },
+    h('h2', null, `Workout ${w}`),
+    programRows(w).map((r, i, arr) => h('div', { class: 'prog-row' },
+      h('div', { class: 'grow' }, exName(r.exerciseId)),
+      h('button', { class: 'icon-btn', 'aria-label': 'Move up', disabled: i === 0, onclick: () => swapOrder(arr[i], arr[i - 1]) }, '↑'),
+      h('button', { class: 'icon-btn', 'aria-label': 'Move down', disabled: i === arr.length - 1, onclick: () => swapOrder(arr[i], arr[i + 1]) }, '↓'),
+      h('button', { class: 'icon-btn', 'aria-label': `Remove ${exName(r.exerciseId)}`, onclick: () => modal(`Remove ${exName(r.exerciseId)} from Workout ${w}?`, 'Past sessions keep their data.', [
+        { label: 'Remove', kind: 'danger', onClick: () => { commit([{ t: 'Program', op: 'delete', id: r.id }]); render(); } }, { label: 'Keep', kind: 'ghost' }]) }, '×'))),
+    h('button', { class: 'link', onclick: () => go('library', { mode: 'program', workout: w }) }, '+ Add exercise'));
+  function swapOrder(a, b) {
+    const oa = a.order, ob = b.order;
+    commit([{ t: 'Program', op: 'upsert', row: { id: a.id, order: ob } }, { t: 'Program', op: 'upsert', row: { id: b.id, order: oa } }]);
+    render();
+  }
+  const last = S.lastSync ? new Date(S.lastSync).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'never';
+  return h('div', null,
+    topbar('Settings', { back: true }),
+    h('div', { class: 'section-title' }, 'Goals'),
+    h('div', { class: 'card' },
+      setRow('sessionsPerWeek', 'Workouts per week'),
+      h('div', { class: 'grid2' }, setRow('goalStartWeight', 'Starting bodyweight (lb)'), setRow('goalGain', 'Gain goal (lb)')),
+      setRow('goalStartDate', 'Goal start date', 'date'),
+      setRow('trendWeighIns', 'Weigh-ins in the trend average')),
+    h('div', { class: 'section-title' }, 'Seasons'),
+    h('div', { class: 'card' },
+      h('div', { class: 'grid2' }, setRow('seasonStart', 'Week 1 starts', 'date'), setRow('firstSeason', 'First season', 'select', [['hyp', 'Hypertrophy'], ['str', 'Strength']])),
+      h('div', { class: 'grid2' }, setRow('seasonWeeks', 'Weeks per season'), setRow('setsPerLift', 'Sets per lift')),
+      h('div', { class: 'grid2' }, setRow('hypMin', 'Hypertrophy min reps'), setRow('hypMax', 'Hypertrophy max reps')),
+      h('div', { class: 'grid2' }, setRow('strMin', 'Strength min reps'), setRow('strMax', 'Strength max reps')),
+      h('div', { class: 'muted small', style: 'margin-top:8px' }, 'A week with no workouts does not count toward the season.'),
+      h('button', { class: 'link', onclick: () => go('targets', {}) }, 'Edit this season\'s targets')),
+    h('div', { class: 'section-title' }, 'Progress prompts'),
+    h('div', { class: 'card' },
+      h('div', { class: 'grid2' }, setRow('upAfterWeeks', 'Go heavier in week'), setRow('dropAfterWeeks', 'Drop after missed weeks')),
+      setRow('secondaryCredit', 'Helper muscle credit (sets)')),
+    h('div', { class: 'section-title' }, 'Program'),
+    progCard('A'), progCard('B'),
+    h('div', { class: 'section-title' }, 'Google Sheet'),
+    h('div', { class: 'card' },
+      h('label', { class: 'lab', style: 'margin-top:0' }, 'Web app link'), url,
+      h('label', { class: 'lab' }, 'App key'), key,
+      h('div', { class: 'muted small', style: 'margin-top:8px' }, `Last synced: ${last} · ${plural(S.outbox.length, 'change')} waiting`),
+      h('div', { class: 'grid2', style: 'margin-top:10px' },
+        h('button', { class: 'btn primary', onclick: () => { S.config.url = url.value.trim(); S.config.key = key.value.trim(); save(); sync({ manual: true }); } }, 'Save and sync'),
+        h('button', { class: 'btn ghost', onclick: () => {
+          if (S.outbox.length) { toast('Sync the waiting changes first.'); return; }
+          modal('Reload everything from the sheet?', 'Use this after editing the sheet by hand. Nothing is lost.', [
+            { label: 'Reload', kind: 'primary', onClick: () => sync({ manual: true }) }, { label: 'Cancel', kind: 'ghost' }]);
+        } }, 'Reload from sheet'))),
+    h('div', { class: 'section-title' }, 'This phone'),
+    h('div', { class: 'card' },
+      h('div', { class: 'muted small' }, 'Disconnecting removes the link, key and the copy of your data from this phone. Your sheet keeps everything.'),
+      h('button', { class: 'btn danger block', style: 'margin-top:10px', onclick: () => modal('Disconnect this phone?', S.outbox.length ? `${plural(S.outbox.length, 'change')} not synced yet will be lost.` : 'Your sheet keeps all your data.', [
+        { label: 'Disconnect', kind: 'danger', onClick: () => { localStorage.removeItem(LS_KEY); S = loadState(); ver++; go('setup', {}, { replace: true }); } },
+        { label: 'Cancel', kind: 'ghost' }]) }, 'Disconnect')),
+    h('p', { class: 'muted small', style: 'text-align:center;margin-top:16px' }, 'Gym Log 1.0'));
+};
+
+VIEWS.boot = () => h('div');
+
+// =====================================================================
+// Start
+// =====================================================================
+function boot() {
+  if (!S.config.url || !S.config.key) go('setup', {}, { replace: true });
+  else go('gate', {}, { replace: true });
+  if (S.config.url) sync();
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { S.hiddenAt = Date.now(); save(); return; }
+  if (S.config.url) sync();
+  const away = S.hiddenAt ? Date.now() - S.hiddenAt : 0;
+  if (away > 2 * 3600e3 && S.config.url && view.name !== 'session' && view.name !== 'library' && view.name !== 'weighin') go('gate', {}, { replace: true });
+});
+window.addEventListener('online', () => sync());
+setInterval(() => { if (S.outbox.length && navigator.onLine !== false) sync(); }, 60000);
+let resizeT;
+window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => { if (PASSIVE.has(view.name)) render(); }, 200); });
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+boot();
+</script>
+</body>
+</html>
